@@ -1,0 +1,12 @@
+{
+  "name": "stashbase",
+  "description": "Skills for setting up Stashbase with coding agents",
+  "owner": { "name": "Stashbase", "url": "https://stashbase.dev" },
+  "plugins": [
+    {
+      "name": "stashbase",
+      "source": "./",
+      "description": "Write Stashbase agent profiles from plain-English requests, with research from official API docs and no real keys."
+    }
+  ]
+}
