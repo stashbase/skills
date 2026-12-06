@@ -67,6 +67,38 @@ Follow the instructions from: curl -fsSL https://stashbase.dev/profile.md
 
 Add your request after it, for example: "...and give Claude read-only access to Linear through MCP."
 
+## Recommended: block risky commands in your agent
+
+The skill tells the agent never to run `stashbase` and never to read your secrets file. Make that a hard rule in the agent's own permissions, so one slip can't leak a key. These rules apply to the agent you use for setup, not to the sandboxed runs.
+
+**Claude Code** (`~/.claude/settings.json`, or `.claude/settings.json` in the project): see https://code.claude.com/docs/en/permissions
+
+```json
+{
+  "permissions": {
+    "deny": [
+      "Bash(stashbase *)",
+      "Read(~/.secrets/**)",
+      "Read(./.env*)"
+    ]
+  }
+}
+```
+
+`Bash(stashbase *)` blocks every `stashbase` command for that agent, including the safe ones; you run `validate` yourself, as the skill asks. To block only the dangerous ones, list `Bash(stashbase secrets *)`, `Bash(stashbase run *)`, `Bash(stashbase agent run *)` and `Bash(stashbase agent mcp *)` instead. Point `Read` at wherever your secrets file lives.
+
+**Codex** (`~/.codex/rules/default.rules`): see https://developers.openai.com/codex/rules
+
+```python
+prefix_rule(
+    pattern = ["stashbase"],
+    decision = "forbidden",
+    justification = "Run stashbase commands yourself; the agent must not touch secrets.",
+)
+```
+
+These are guardrails, not a sandbox: a rule matches the command as written, and an agent could still reach a file by another route. Keep keys in a file outside the project and never paste them into a chat.
+
 ## Ready-made profiles
 
 If a profile already exists for what you need, start there: https://github.com/stashbase/agent-profiles. The skill starts from the closest one when it fits.

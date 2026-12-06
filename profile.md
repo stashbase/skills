@@ -92,6 +92,8 @@ Read what they paste back. Fix every `[FAIL]`, tell them the file changed, and a
 
 If the user doesn't run the checks, say so in step 6: the profile is **unchecked**.
 
+Once, at the end, suggest they make the safety rules hard limits with deny rules in their agent's permissions (for Claude Code: `permissions.deny` with `Bash(stashbase *)`, `Read(~/.secrets/**)` and `Read(./.env*)`; for Codex: a `forbidden` `prefix_rule` for `stashbase`). The README of https://github.com/stashbase/skills has the snippets.
+
 ### 6. Explain and get approval
 
 Show the user:
