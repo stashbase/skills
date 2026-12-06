@@ -30,7 +30,7 @@ Restate it in plain words, then ask only what is missing (one short batch of que
 - Which resources (customers, invoices, one repo, one channel, ...)?
 - Which account, project, repo or workspace, if the API scopes by it?
 - Which agent runs it: Claude Code or Codex? (This sets the model hosts in `egress_hosts`.)
-- Secrets from a local file (no Stashbase account needed; default) or from a Stashbase project and environment (needs an account)?
+- Where do the secrets live? Default: a local file (no Stashbase account needed). Ask once whether they already use Stashbase with a project and environment for this key; if so, use `[secrets] project`/`environment` instead, so no plaintext key sits on disk. If they use a file that already holds other keys, suggest a fresh file for this profile.
 
 If the request is vague ("give it GitHub access"), propose the narrowest reading and ask the user to confirm it.
 
@@ -75,12 +75,18 @@ Write `.stashbase/agents/<name>.toml` in the user's project (create the folder i
 - Start with a header comment: what it allows, what it blocks, where the key goes (`Put STRIPE_API_KEY=... in ~/.secrets/agent.env`), and the Codex note if relevant. Match the ready-made profiles.
 - `egress_hosts` holds the agent's own model hosts only (Claude Code: `api.anthropic.com`, `platform.claude.com`; Codex: `chatgpt.com`, `*.chatgpt.com`, `api.openai.com`). The API host a credential rule names doesn't need to be listed.
 - Narrowest rules that do the job: exact paths, GET only for read-only, `body`/`allow_fields` for writes, MCP `allow_tools` as a short list. Add a `deny` rule only to carve a hole out of a wildcard you can't avoid.
-- Local file secrets: `file = "<HOME>/.secrets/agent.env"`, an **absolute** path outside the project. Get the user's home directory with `echo "$HOME"` (not a secret) and write the real path, for example `/Users/alex/.secrets/agent.env`; don't leave the ready-made profiles' `/Users/you/` placeholder, and don't open, list or test the file. Tell the user to create the file at that exact path and put the key in it. Also set `[filesystem] deny_read = ["~/.secrets", ".env"]`, `deny_write = [".env"]`. Stashbase-project secrets: `[secrets] project = "..." environment = "..."`; ask for the real names.
+- Local file secrets: `file = "<HOME>/.secrets/agent.env"`, an **absolute** path outside the project. Get the user's home directory with `echo "$HOME"` (not a secret) and write the real path, for example `/Users/alex/.secrets/agent.env`; don't leave the ready-made profiles' `/Users/you/` placeholder, and don't open, list or test the file. Tell the user to create the file **empty** at that exact path now, and to add the real key only after this session has ended (see step 5). Also set `[filesystem] deny_read = ["~/.secrets", ".env"]`, `deny_write = [".env"]`. Stashbase-project secrets: `[secrets] project = "..." environment = "..."`; ask for the real names.
 - **Always** add `[[policy_tests]]` (read the `policy-tests` docs page): at least one request that must work and the nearest request that must not (a write, a sub-resource, another repo, `/mcp` instead of the read-only endpoint). They are how the user checks the profile with `stashbase agent policy test`. Skipping them is not an option, even for MCP profiles.
 
 ### 5. Hand the checks to the user
 
-You don't run any `stashbase` command (see the safety rules); the user runs the checks and pastes the output back. Give them these commands, in a code block, with the profile name filled in:
+You don't run any `stashbase` command (see the safety rules); the user runs the checks and pastes the output back. For a local secrets file, the checks only need the file to exist, not to hold a key (verified: an empty file passes `validate`, `policy test` and `explain`; a missing file fails them). So have them create it empty first, so no real key is on disk while an agent session is open:
+
+```sh
+mkdir -p ~/.secrets && touch ~/.secrets/agent.env && chmod 600 ~/.secrets/agent.env   # use the path from the profile
+```
+
+Then give them these commands, in a code block, with the profile name filled in:
 
 ```sh
 stashbase --version                                  # 0.29.5 or newer
@@ -105,7 +111,7 @@ Show the user:
 2. **Routes and sources:** a table of each rule with the doc URL it came from. Cite the provider's docs or spec for every route. A rule that exists only because of how Stashbase matches paths (for example a deny that carves sub-routes out of a wildcard, because `*` also matches `/`) is labelled that way; don't attribute it to a provider or to the Stashbase docs unless that page says so.
 3. **The TOML**, in full, in this message, even if you showed it earlier, including any `[[policy_tests]]`. Don't abbreviate it.
 4. **The check results** the user pasted, or a clear note that the profile is unchecked, and anything you are unsure about (unverified tool names, wildcards, docs that were unclear).
-5. **What they need to do:** create the secrets file with their key, and later run `stashbase agent run --profile <name> -- claude` (or `-- codex`) from a normal terminal.
+5. **What they need to do:** after approving and closing this session, put the real key in the secrets file themselves (never while an agent session is open, and never pasted to you), then run `stashbase agent run --profile <name> -- claude` (or `-- codex`) from a normal terminal.
 
 Then ask: "Approve this profile?" Don't say "done" until the user approves. If they want changes, edit, ask them to re-run the checks, and show it again.
 

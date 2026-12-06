@@ -27,7 +27,7 @@ skills/stashbase-profiles/
 4. Gives you the commands to check it (`stashbase --version`, `stashbase agent validate`, `policy test`, `explain`) and fixes whatever the output flags. The agent never runs `stashbase` itself, so it can't run `stashbase secrets` by accident.
 5. Explains in plain English what the agent can and can't do, and waits for your approval.
 
-It never handles real key values and never reads your secrets file: you put keys in it yourself. It only changes profiles in a normal session, never from inside a `stashbase agent run` sandbox.
+It never handles real key values and never reads your secrets file. You create the file empty, run the checks, and add the key yourself after the setup session ends. It only changes profiles in a normal session, never from inside a `stashbase agent run` sandbox.
 
 ## Install
 
