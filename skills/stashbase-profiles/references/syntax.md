@@ -38,6 +38,7 @@ Maintainers: re-check with `stashbase agent explain` if the CLI has changed.
 - **An MCP server needs both** an HTTP rule for its endpoint and an `[mcp_servers.*]` entry with `allow_tools`.
 - **`allow_tools` beats `tool_rules`:** a tool listed there is allowed with any arguments.
 - **`allow_fields` alone doesn't require a field to be present;** the API itself does.
+- **A rule with `body` or `allow_fields` needs a JSON object body.** A request with no body fails closed (`body unreadable: no_body`), so e.g. `PUT .../pulls/{n}/merge` with no parameters is refused, while `{}` or `{"merge_method":"squash"}` passes. Tell the user which body to send.
 - **Local `file` secrets:** deny read on the secrets directory (`~/.secrets`) and `.env`.
 - **Exported shell tokens** (`GITHUB_TOKEN`, ...) reach the agent as real values on the native sandbox; `validate` lists them. Blank them under `[config_env]` or use the Docker backend.
 - **`[sandbox] cpus` is a string** (`"1.5"`).
