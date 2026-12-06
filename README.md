@@ -2,6 +2,18 @@
 
 Skills that let a coding agent set up [Stashbase](https://stashbase.dev) for you. Stashbase runs Claude Code, Codex and other coding agents in a sandbox with access rules for files, APIs and MCP tools, and hands the agent placeholders instead of real keys.
 
+## Quick start
+
+Install the [Stashbase CLI](https://stashbase.dev/setup.md), then add the skill:
+
+```sh
+npx skills add stashbase/skills
+```
+
+Ask your coding agent:
+
+> Create a Stashbase agent profile that lets Codex read Stripe customers in test mode.
+
 ## What's in here
 
 | Path | What it is |
@@ -90,37 +102,11 @@ Follow the instructions from: curl -fsSL https://stashbase.dev/profile.md
 
 Add your request after it, for example: "...and give Claude read-only access to Linear through MCP."
 
-## Recommended: block risky commands in your agent
+## Permissions while setting up a profile
 
-The skill tells the agent never to run `stashbase` and never to read your secrets file. Make that a hard rule in the agent's own permissions, so one slip can't leak a key. These rules apply to the agent you use for setup, not to the sandboxed runs.
+The skill drafts a profile in your regular Claude Code or Codex session. During setup, you can use the agent’s native permissions to keep it from running `stashbase` commands. Run the validation commands yourself, then add your credentials after the setup session ends.
 
-**Claude Code** (`~/.claude/settings.json`, or `.claude/settings.json` in the project): see https://code.claude.com/docs/en/permissions
-
-```json
-{
-  "permissions": {
-    "deny": [
-      "Bash(stashbase *)",
-      "Read(~/.secrets/**)",
-      "Read(./.env*)"
-    ]
-  }
-}
-```
-
-`Bash(stashbase *)` blocks every `stashbase` command for that agent, including the safe ones; you run `validate` yourself, as the skill asks. To block only the dangerous ones, list `Bash(stashbase secrets *)`, `Bash(stashbase run *)`, `Bash(stashbase agent run *)` and `Bash(stashbase agent mcp *)` instead. Point `Read` at wherever your secrets file lives.
-
-**Codex** (`~/.codex/rules/default.rules`): see https://developers.openai.com/codex/rules
-
-```python
-prefix_rule(
-    pattern = ["stashbase"],
-    decision = "forbidden",
-    justification = "Run stashbase commands yourself; the agent must not touch secrets.",
-)
-```
-
-These are guardrails, not a sandbox: a rule matches the command as written, and an agent could still reach a file by another route. Keep keys in a file outside the project and never paste them into a chat.
+When you later launch the agent with `stashbase agent run`, Stashbase applies the profile’s rules for file access, API requests, and MCP tools. For credentials configured through Stashbase, the agent receives placeholders and the proxy supplies the real credentials only to requests the profile allows.
 
 ## Ready-made profiles
 
