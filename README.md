@@ -24,10 +24,10 @@ skills/stashbase-profiles/
 1. Asks only what's missing: service, read or write, which resources, Claude Code or Codex, where the secrets live.
 2. Looks up the exact API routes in the provider's official docs or OpenAPI spec, every time. It doesn't ship a hand-kept map of API routes, and it cites the doc URL for each route.
 3. Writes `.stashbase/agents/<name>.toml` with the narrowest rules.
-4. Checks `stashbase --version` (0.29.5 or newer) and runs `stashbase agent validate`.
+4. Gives you the commands to check it (`stashbase --version`, `stashbase agent validate`, `policy test`, `explain`) and fixes whatever the output flags. The agent never runs `stashbase` itself, so it can't run `stashbase secrets` by accident.
 5. Explains in plain English what the agent can and can't do, and waits for your approval.
 
-It never handles real key values: you put keys in your own secrets file. It only changes profiles in a normal session, never from inside a `stashbase agent run` sandbox.
+It never handles real key values and never reads your secrets file: you put keys in it yourself. It only changes profiles in a normal session, never from inside a `stashbase agent run` sandbox.
 
 ## Install
 

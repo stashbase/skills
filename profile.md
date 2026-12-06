@@ -11,6 +11,8 @@ You turn a request like "read-only access to our Stripe test account, only custo
 - Only create or change profiles in a normal session the user started for setup. If you are running inside `stashbase agent run` (a sandboxed session), stop: tell the user to make the change from a normal terminal session. A sandboxed agent must never edit its own policy.
 - Never widen an existing profile unless the user explicitly asks for that. If a profile for the name already exists, read it and show the diff you propose, or pick a new name.
 - Never write real secret values anywhere: not in the profile, not in a file you create, not in a command. Don't ask the user to paste a key to you. The user puts keys in their own secrets file.
+- **Never run any `stashbase` command**, even a read-only one. Some of them (`stashbase secrets ...`, `stashbase run`, `stashbase agent run`, `stashbase agent mcp tools`) can print or use real credentials, and one slip leaks a key into the conversation. You write the file; the user runs the checks (step 5).
+- Never read the secrets file the profile points to, or any `.env` file or `~/.secrets` folder, not even to see which names it holds. Don't list its contents or grep it.
 - Prefer read-only (GET) and exact paths. Explain any wildcard in plain words, including what else it matches.
 - Never invent API paths or MCP tool names.
 
@@ -47,7 +49,7 @@ Don't rely on memory, and don't copy routes from another provider's profile.
 2. Identify the endpoints the job needs: method + path + host (the spec's `servers`). List nearby routes that share a prefix and could be matched by a wildcard, and decide how to exclude them.
 3. For writes, read the request-body schema. Note required fields, and which optional fields are dangerous (for example `labels`, `assignees`, `send`, `destination`). Use `body` and `allow_fields` to pin them down.
 4. Note how the credential is sent (`securitySchemes` or the "Authentication" page): header name and scheme. Bearer in `Authorization` is the default; anything else needs `header` and `value_template` (see the `secrets` docs page).
-5. For an **MCP server**, get the server's real tool names from its docs, or from `tools/list`. Most hosted servers require a credential for `tools/list`, so you often can't fetch it without a key. If the docs don't list the tools, don't guess: write the profile with the names you can source, say which are unverified, and ask the user to run `stashbase agent mcp tools --profile <name> --server <server>` (it uses their key) and `stashbase agent mcp verify` and paste back the tool names. Read the provider's whole MCP/API auth page as text (strip the HTML; don't stop at a failed `tools/list`) and search it for `read-only`, `readonly`, `scope`, `Authorization` and `Bearer`: providers often document a read-only endpoint, a read-only scope or key type, and the exact auth header. A documented read-only endpoint is stronger than a tool list, so use it (with the matching `url` and rule `paths`) in addition to `allow_tools`.
+5. For an **MCP server**, get the server's real tool names from its docs, or from `tools/list`. Most hosted servers require a credential for `tools/list`, so you often can't fetch it without a key. If the docs don't list the tools, don't guess: write the profile with the names you can source, say which are unverified, and ask the user to run `stashbase agent mcp tools --profile <name> --server <server>` and `stashbase agent mcp verify` (these use their key, so only they run them) and paste back the tool names, only the names. Read the provider's whole MCP/API auth page as text (strip the HTML; don't stop at a failed `tools/list`) and search it for `read-only`, `readonly`, `scope`, `Authorization` and `Bearer`: providers often document a read-only endpoint, a read-only scope or key type, and the exact auth header. A documented read-only endpoint is stronger than a tool list, so use it (with the matching `url` and rule `paths`) in addition to `allow_tools`.
 6. If the docs are unclear, contradictory, or you can't find an official source, say so and ask. Don't fill the gap with a plausible path.
 
 Keep the doc URL for every route. You will cite them in step 6. A route you did not check in this session against the provider's docs or spec (including one copied from a ready-made profile or from the worked examples) must be marked **unverified** in the summary, or checked before you write the profile.
@@ -59,7 +61,7 @@ curl -fsSL https://docs.stashbase.dev/llms.txt              # index of all pages
 curl -fsSL https://docs.stashbase.dev/agents/profiles.mdx   # all profile settings
 ```
 
-Always read `profiles` and `credential-rules`. Add `request-conditions` for body or argument conditions, `mcp` for MCP servers, `secrets` for secret sources and headers, `filesystem` for deny rules, `policy-tests` if you add tests, and `recipes` for examples. Also available: `stashbase agent init <scratch-name>` writes a commented template for the installed CLI (delete it afterwards). If the docs can't be fetched, fall back to the skeleton in the reference file and say so.
+Always read `profiles` and `credential-rules`. Add `request-conditions` for body or argument conditions, `mcp` for MCP servers, `secrets` for secret sources and headers, `filesystem` for deny rules, `policy-tests` if you add tests, and `recipes` for examples. If the docs can't be fetched, fall back to the skeleton in the reference file and say so.
 
 The reference section at the end of this document holds only a minimal skeleton, pitfalls found by testing, and two worked examples (Stripe read-only customers, GitHub create-issue with only title and body) that show the reasoning. They are not a source for syntax or routes.
 
@@ -73,20 +75,22 @@ Write `.stashbase/agents/<name>.toml` in the user's project (create the folder i
 - Local file secrets: `file = "/Users/you/.secrets/agent.env"` (the path the ready-made profiles use; tell the user to replace `you`) and `[filesystem] deny_read = ["~/.secrets", ".env"]`, `deny_write = [".env"]`. Stashbase-project secrets: `[secrets] project = "..." environment = "..."`; ask for the real names.
 - Add `[[policy_tests]]` (one request that must work, one nearby request that must not) when you can.
 
-### 5. Check the CLI, then validate
+### 5. Hand the checks to the user
+
+You don't run any `stashbase` command (see the safety rules); the user runs the checks and pastes the output back. Give them these commands, in a code block, with the profile name filled in:
 
 ```sh
-stashbase --version     # 0.29.5 or newer
-```
-
-If it's missing or older, point the user to step 1 of https://stashbase.dev/setup.md and stop there until it's installed. (0.29.5 is the minimum that setup.md names; a newer CLI is fine.)
-
-```sh
+stashbase --version                                  # 0.29.5 or newer
 stashbase agent validate --profile <name>
-stashbase agent policy test --profile <name>     # if you added policy tests
+stashbase agent policy test --profile <name>         # if you added policy tests
+stashbase agent explain --profile <name> --host <host> --method <METHOD> --path <path>   # one allowed and one blocked request
 ```
 
-Fix every `[FAIL]` and re-run. `validate` has the final word on syntax. If it rejects something the docs or the reference section at the end of this document taught you, re-read the docs page and the output of `stashbase agent init <scratch-name>` (delete it afterwards), and follow those. Expected, not a fault of the profile: a missing secrets file means the user hasn't created it yet (tell them to create it themselves and put the key in; never ask for it), and the warnings about repository-local policy and inherited shell tokens (offer to blank those under `[config_env]`, see the `profiles` docs page). Spot-check with `stashbase agent explain --profile <name> --host <host> --method <M> --path <path>` for one allowed and one blocked request. If validate cannot run for a reason outside the profile (for example a Docker daemon you did not choose), say what it reported.
+Tell them what each does: `validate` checks the file and never loads secret values or starts a proxy; `policy test` and `explain` only evaluate rules and make no network call. If `stashbase` is missing or older than 0.29.5, point them to step 1 of https://stashbase.dev/setup.md first. Ask them to paste only the command output, and never a key.
+
+Read what they paste back. Fix every `[FAIL]`, tell them the file changed, and ask them to run the checks again. `validate` has the final word on syntax: if it rejects something the docs or the reference section at the end of this document taught you, re-read the docs page and follow it. Expected, not a fault of the profile: a missing secrets file means the user hasn't created it yet (tell them to create it themselves and put the key in), and the warnings about repository-local policy and inherited shell tokens (offer to blank those under `[config_env]`, see the `profiles` docs page). If a check can't run for a reason outside the profile (for example a Docker daemon they didn't choose), have them say what it reported.
+
+If the user doesn't run the checks, say so in step 6: the profile is **unchecked**.
 
 ### 6. Explain and get approval
 
@@ -95,14 +99,14 @@ Show the user:
 1. **Plain English:** what the agent can do, and what it can't (name the nearest dangerous thing that is blocked).
 2. **Routes and sources:** a table of each rule with the doc URL it came from.
 3. **The TOML**, in full.
-4. **Validate output**, and anything you are unsure about (unverified tool names, wildcards, docs that were unclear).
+4. **The check results** the user pasted, or a clear note that the profile is unchecked, and anything you are unsure about (unverified tool names, wildcards, docs that were unclear).
 5. **What they need to do:** create the secrets file with their key, and later run `stashbase agent run --profile <name> -- claude` (or `-- codex`) from a normal terminal.
 
-Then ask: "Approve this profile?" Don't say "done" until the user approves. If they want changes, edit, re-validate, and show it again.
+Then ask: "Approve this profile?" Don't say "done" until the user approves. If they want changes, edit, ask them to re-run the checks, and show it again.
 
 ### 7. Suggest tightening later
 
-After the user has run with the profile, `stashbase agent allow` lists what the proxy blocked and adds only the hosts they choose to `egress_hosts`. Credential-rule, MCP and filesystem blocks are edited by hand; `stashbase agent explain` shows which rule decided. Add only routes that were actually blocked and truly needed. Don't widen the profile from inside the sandboxed session.
+After the user has run with the profile, tell them `stashbase agent allow` lists what the proxy blocked and adds only the hosts they choose to `egress_hosts`. Credential-rule, MCP and filesystem blocks are edited by hand; `stashbase agent explain` shows which rule decided. (They run these, not you.) Add only routes that were actually blocked and truly needed. Don't widen the profile from inside the sandboxed session.
 
 ## Limits to mention when relevant
 
@@ -113,7 +117,7 @@ After the user has run with the profile, `stashbase agent allow` lists what the 
 
 ## Keeping current
 
-The docs (https://docs.stashbase.dev) and the installed CLI are the source of truth for syntax, and are updated with every release. This skill keeps no copy of the schema, so it doesn't need updating when the schema changes. When anything here disagrees with the docs or `validate`, follow the docs and `validate`.
+The docs (https://docs.stashbase.dev) and the user's `validate` output are the source of truth for syntax, and are updated with every release. This skill keeps no copy of the schema, so it doesn't need updating when the schema changes. When anything here disagrees with the docs or `validate`, follow the docs and `validate`.
 
 
 ---
@@ -121,7 +125,7 @@ The docs (https://docs.stashbase.dev) and the installed CLI are the source of tr
 # Reference: skeleton, pitfalls and worked examples
 
 
-**The docs are the source of truth for syntax, not this file.** Before writing a profile, fetch the current pages (see step 3 of the workflow above): https://docs.stashbase.dev/llms.txt lists them, and each is plain text at `https://docs.stashbase.dev/agents/<page>.mdx`. The installed CLI's `stashbase agent init <scratch-name>` writes a commented template, and `stashbase agent validate` has the final word. If anything here disagrees with them, follow them.
+**The docs are the source of truth for syntax, not this file.** Before writing a profile, fetch the current pages (see step 3 of the workflow above): https://docs.stashbase.dev/llms.txt lists them, and each is plain text at `https://docs.stashbase.dev/agents/<page>.mdx`. The user's `stashbase agent validate` output has the final word. If anything here disagrees with them, follow them.
 
 This file keeps only what the docs don't: a minimal skeleton for orientation, pitfalls found by testing, and worked examples of the research-to-rules reasoning.
 
@@ -152,7 +156,7 @@ Pages to fetch for the rest, by need: `profiles` (all settings), `secrets` (sour
 
 ## Pitfalls found by testing (CLI 0.29.5)
 
-Re-check with `stashbase agent explain` if the CLI has changed.
+Maintainers: re-check with `stashbase agent explain` if the CLI has changed.
 
 - **`*` in `paths` crosses `/`.** `/v1/customers/*` matches `/v1/customers/cus_1/sources`. To allow one level, add a deny for `/v1/customers/*/*`.
 - **`/x/*` does not match `/x` or `/x/`.** List the bare path too.

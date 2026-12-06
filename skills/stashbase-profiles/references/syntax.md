@@ -1,6 +1,6 @@
 # Profile skeleton, pitfalls and worked examples
 
-**The docs are the source of truth for syntax, not this file.** Before writing a profile, fetch the current pages (see SKILL.md step 3): https://docs.stashbase.dev/llms.txt lists them, and each is plain text at `https://docs.stashbase.dev/agents/<page>.mdx`. The installed CLI's `stashbase agent init <scratch-name>` writes a commented template, and `stashbase agent validate` has the final word. If anything here disagrees with them, follow them.
+**The docs are the source of truth for syntax, not this file.** Before writing a profile, fetch the current pages (see SKILL.md step 3): https://docs.stashbase.dev/llms.txt lists them, and each is plain text at `https://docs.stashbase.dev/agents/<page>.mdx`. The user's `stashbase agent validate` output has the final word. If anything here disagrees with them, follow them.
 
 This file keeps only what the docs don't: a minimal skeleton for orientation, pitfalls found by testing, and worked examples of the research-to-rules reasoning.
 
@@ -31,7 +31,7 @@ Pages to fetch for the rest, by need: `profiles` (all settings), `secrets` (sour
 
 ## Pitfalls found by testing (CLI 0.29.5)
 
-Re-check with `stashbase agent explain` if the CLI has changed.
+Maintainers: re-check with `stashbase agent explain` if the CLI has changed.
 
 - **`*` in `paths` crosses `/`.** `/v1/customers/*` matches `/v1/customers/cus_1/sources`. To allow one level, add a deny for `/v1/customers/*/*`.
 - **`/x/*` does not match `/x` or `/x/`.** List the bare path too.
