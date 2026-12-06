@@ -14,6 +14,8 @@ Ask your coding agent:
 
 > Create a Stashbase agent profile that lets Codex read Stripe customers in test mode.
 
+The skill drafts a TOML profile for Stripe customer lookups using your test credentials. It also gives you `stashbase agent policy test` and `stashbase agent explain` commands to check that customer lookups are allowed and refunds are blocked.
+
 ## What's in here
 
 | Path | What it is |
