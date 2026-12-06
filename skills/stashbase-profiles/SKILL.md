@@ -36,7 +36,7 @@ If the request is vague ("give it GitHub access"), propose the narrowest reading
 
 ### 2. Start from a ready-made profile if one fits
 
-Ready-made profiles: https://github.com/stashbase/agent-profiles (folder `profiles/`). Each starts with a comment saying what the agent can and can't do, and uses `/Users/you/.secrets/agent.env` for file secrets. Current ones include `protect-env`, `packages-only`, `github-read-only`, `github-issues`, `stripe-read-only`, `linear-mcp-read-only`, `slack-post-one-channel`, `resend-email-allowlist`, `openai-api-limited`, `sentry-mcp-read-only`, `supabase-mcp-read-only`, `notion-mcp-docs`, `vercel-deployments-read-only` and `docker-clean-env`. Fetch the closest one and adapt it:
+Ready-made profiles: https://github.com/stashbase/agent-profiles (folder `profiles/`). Each starts with a comment saying what the agent can and can't do, and uses the placeholder `/Users/you/.secrets/agent.env` for file secrets (replace it with the user's real home path, see step 4). Current ones include `protect-env`, `packages-only`, `github-read-only`, `github-issues`, `stripe-read-only`, `linear-mcp-read-only`, `slack-post-one-channel`, `resend-email-allowlist`, `openai-api-limited`, `sentry-mcp-read-only`, `supabase-mcp-read-only`, `notion-mcp-docs`, `vercel-deployments-read-only` and `docker-clean-env`. Fetch the closest one and adapt it:
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/stashbase/agent-profiles/main/profiles/<name>.toml
@@ -75,7 +75,7 @@ Write `.stashbase/agents/<name>.toml` in the user's project (create the folder i
 - Start with a header comment: what it allows, what it blocks, where the key goes (`Put STRIPE_API_KEY=... in ~/.secrets/agent.env`), and the Codex note if relevant. Match the ready-made profiles.
 - `egress_hosts` holds the agent's own model hosts only (Claude Code: `api.anthropic.com`, `platform.claude.com`; Codex: `chatgpt.com`, `*.chatgpt.com`, `api.openai.com`). The API host a credential rule names doesn't need to be listed.
 - Narrowest rules that do the job: exact paths, GET only for read-only, `body`/`allow_fields` for writes, MCP `allow_tools` as a short list. Add a `deny` rule only to carve a hole out of a wildcard you can't avoid.
-- Local file secrets: `file = "/Users/you/.secrets/agent.env"` (the path the ready-made profiles use; tell the user to replace `you`) and `[filesystem] deny_read = ["~/.secrets", ".env"]`, `deny_write = [".env"]`. Stashbase-project secrets: `[secrets] project = "..." environment = "..."`; ask for the real names.
+- Local file secrets: `file = "<HOME>/.secrets/agent.env"`, an **absolute** path outside the project. Get the user's home directory with `echo "$HOME"` (not a secret) and write the real path, for example `/Users/alex/.secrets/agent.env`; don't leave the ready-made profiles' `/Users/you/` placeholder, and don't open, list or test the file. Tell the user to create the file at that exact path and put the key in it. Also set `[filesystem] deny_read = ["~/.secrets", ".env"]`, `deny_write = [".env"]`. Stashbase-project secrets: `[secrets] project = "..." environment = "..."`; ask for the real names.
 - Add `[[policy_tests]]` (one request that must work, one nearby request that must not) when you can.
 
 ### 5. Hand the checks to the user
@@ -102,8 +102,8 @@ Once, at the end, suggest they make the safety rules hard limits with deny rules
 Show the user:
 
 1. **Plain English:** what the agent can do, and what it can't (name the nearest dangerous thing that is blocked).
-2. **Routes and sources:** a table of each rule with the doc URL it came from.
-3. **The TOML**, in full.
+2. **Routes and sources:** a table of each rule with the doc URL it came from. Cite the provider's docs or spec for every route. A rule that exists only because of how Stashbase matches paths (for example a deny that carves sub-routes out of a wildcard, because `*` also matches `/`) is labelled that way; don't attribute it to a provider or to the Stashbase docs unless that page says so.
+3. **The TOML**, in full, in this message, even if you showed it earlier, including any `[[policy_tests]]`. Don't abbreviate it.
 4. **The check results** the user pasted, or a clear note that the profile is unchecked, and anything you are unsure about (unverified tool names, wildcards, docs that were unclear).
 5. **What they need to do:** create the secrets file with their key, and later run `stashbase agent run --profile <name> -- claude` (or `-- codex`) from a normal terminal.
 

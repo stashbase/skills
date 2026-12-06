@@ -9,11 +9,11 @@ This file keeps only what the docs don't: a minimal skeleton for orientation, pi
 ```toml
 # <name>: what the agent can do.
 # Allows: ...   Blocks: ...
-# Put STRIPE_API_KEY=... in /Users/you/.secrets/agent.env.
+# Put STRIPE_API_KEY=... in <HOME>/.secrets/agent.env (write the user's real home path).
 # Claude Code. For Codex, replace these two hosts with "chatgpt.com", "*.chatgpt.com", "api.openai.com".
 egress_hosts = ["api.anthropic.com", "platform.claude.com"]    # the agent's own model hosts
 
-file = "/Users/you/.secrets/agent.env"        # local secrets file; or use [secrets] project/environment
+file = "<HOME>/.secrets/agent.env"            # absolute path of the local secrets file; or use [secrets] project/environment
 
 [secrets.STRIPE_API_KEY]                       # name = secret name and the variable the agent sees (a placeholder)
 [[secrets.STRIPE_API_KEY.rules]]
