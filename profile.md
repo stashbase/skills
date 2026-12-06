@@ -46,17 +46,26 @@ Don't rely on memory, and don't copy routes from another provider's profile.
 1. Find the provider's **official** API reference. Prefer its **OpenAPI spec** when one exists (search for "<provider> openapi", or check the provider's GitHub org). Download it into a temporary folder outside the project and query it with `jq`; specs are large, so don't print them.
 2. Identify the endpoints the job needs: method + path + host (the spec's `servers`). List nearby routes that share a prefix and could be matched by a wildcard, and decide how to exclude them.
 3. For writes, read the request-body schema. Note required fields, and which optional fields are dangerous (for example `labels`, `assignees`, `send`, `destination`). Use `body` and `allow_fields` to pin them down.
-4. Note how the credential is sent (`securitySchemes` or the "Authentication" page): header name and scheme. Bearer in `Authorization` is the default; anything else needs `header` and `value_template` (see the syntax reference below).
+4. Note how the credential is sent (`securitySchemes` or the "Authentication" page): header name and scheme. Bearer in `Authorization` is the default; anything else needs `header` and `value_template` (see the `secrets` docs page).
 5. For an **MCP server**, get the server's real tool names from its docs, or from `tools/list`. Most hosted servers require a credential for `tools/list`, so you often can't fetch it without a key. If the docs don't list the tools, don't guess: write the profile with the names you can source, say which are unverified, and ask the user to run `stashbase agent mcp tools --profile <name> --server <server>` (it uses their key) and `stashbase agent mcp verify` and paste back the tool names. Read the provider's whole MCP/API auth page as text (strip the HTML; don't stop at a failed `tools/list`) and search it for `read-only`, `readonly`, `scope`, `Authorization` and `Bearer`: providers often document a read-only endpoint, a read-only scope or key type, and the exact auth header. A documented read-only endpoint is stronger than a tool list, so use it (with the matching `url` and rule `paths`) in addition to `allow_tools`.
 6. If the docs are unclear, contradictory, or you can't find an official source, say so and ask. Don't fill the gap with a plausible path.
 
-Keep the doc URL for every route. You will cite them in step 6. A route you did not check in this session against the provider's docs or spec (including one copied from a ready-made profile or from the worked examples in the syntax reference below) must be marked **unverified** in the summary, or checked before you write the profile.
+Keep the doc URL for every route. You will cite them in step 6. A route you did not check in this session against the provider's docs or spec (including one copied from a ready-made profile or from the worked examples) must be marked **unverified** in the summary, or checked before you write the profile.
 
-Then read the syntax reference below for the exact syntax. It is a snapshot synced with CLI 0.29.5: run `stashbase --version` first, and if it is newer (or the user wants something the reference doesn't cover), read the current docs at https://docs.stashbase.dev/llms-full.txt before writing, and prefer them over the reference. Its worked examples (Stripe read-only customers, GitHub create-issue with only title and body) only show the reasoning; they are not a source for routes.
+Then **read the current Stashbase docs for the syntax**, every time. They are updated with the CLI; this skill deliberately doesn't copy the schema. Fetch the pages you need as plain text into a temporary folder (outside the project) and read them:
+
+```sh
+curl -fsSL https://docs.stashbase.dev/llms.txt              # index of all pages
+curl -fsSL https://docs.stashbase.dev/agents/profiles.mdx   # all profile settings
+```
+
+Always read `profiles` and `credential-rules`. Add `request-conditions` for body or argument conditions, `mcp` for MCP servers, `secrets` for secret sources and headers, `filesystem` for deny rules, `policy-tests` if you add tests, and `recipes` for examples. Also available: `stashbase agent init <scratch-name>` writes a commented template for the installed CLI (delete it afterwards). If the docs can't be fetched, fall back to the skeleton in the reference file and say so.
+
+The reference section at the end of this document holds only a minimal skeleton, pitfalls found by testing, and two worked examples (Stripe read-only customers, GitHub create-issue with only title and body) that show the reasoning. They are not a source for syntax or routes.
 
 ### 4. Write the profile
 
-Write `.stashbase/agents/<name>.toml` in the user's project (create the folder if needed; use a short kebab-case name like `stripe-customers-read`). Follow the syntax reference below.
+Write `.stashbase/agents/<name>.toml` in the user's project (create the folder if needed; use a short kebab-case name like `stripe-customers-read`), following the docs you read in step 3.
 
 - Start with a header comment: what it allows, what it blocks, where the key goes (`Put STRIPE_API_KEY=... in ~/.secrets/agent.env`), and the Codex note if relevant. Match the ready-made profiles.
 - `egress_hosts` holds the agent's own model hosts only (Claude Code: `api.anthropic.com`, `platform.claude.com`; Codex: `chatgpt.com`, `*.chatgpt.com`, `api.openai.com`). The API host a credential rule names doesn't need to be listed.
@@ -70,14 +79,14 @@ Write `.stashbase/agents/<name>.toml` in the user's project (create the folder i
 stashbase --version     # 0.29.5 or newer
 ```
 
-If it's missing or older, point the user to step 1 of https://stashbase.dev/setup.md and stop there until it's installed.
+If it's missing or older, point the user to step 1 of https://stashbase.dev/setup.md and stop there until it's installed. (0.29.5 is the minimum that setup.md names; a newer CLI is fine.)
 
 ```sh
 stashbase agent validate --profile <name>
 stashbase agent policy test --profile <name>     # if you added policy tests
 ```
 
-Fix every `[FAIL]` and re-run. If `validate` rejects a field or table that the reference taught you, or accepts something the reference says is invalid, the reference is out of date: check https://docs.stashbase.dev/llms-full.txt and `stashbase agent init <scratch-name>` (a commented template for the installed CLI; delete it afterwards), follow those, and tell the user the reference looks stale. Expected, not a fault of the profile: a missing secrets file means the user hasn't created it yet (tell them to create it themselves and put the key in; never ask for it), and the warnings about repository-local policy and inherited shell tokens (offer to blank those under `[config_env]`, see the syntax reference below). Spot-check with `stashbase agent explain --profile <name> --host <host> --method <M> --path <path>` for one allowed and one blocked request. If validate cannot run for a reason outside the profile (for example a Docker daemon you did not choose), say what it reported.
+Fix every `[FAIL]` and re-run. `validate` has the final word on syntax. If it rejects something the docs or the reference section at the end of this document taught you, re-read the docs page and the output of `stashbase agent init <scratch-name>` (delete it afterwards), and follow those. Expected, not a fault of the profile: a missing secrets file means the user hasn't created it yet (tell them to create it themselves and put the key in; never ask for it), and the warnings about repository-local policy and inherited shell tokens (offer to blank those under `[config_env]`, see the `profiles` docs page). Spot-check with `stashbase agent explain --profile <name> --host <host> --method <M> --path <path>` for one allowed and one blocked request. If validate cannot run for a reason outside the profile (for example a Docker daemon you did not choose), say what it reported.
 
 ### 6. Explain and get approval
 
@@ -104,304 +113,61 @@ After the user has run with the profile, `stashbase agent allow` lists what the 
 
 ## Keeping current
 
-The live docs and the installed CLI are the source of truth for syntax; the syntax reference below is a convenience snapshot. When they disagree, follow the docs and the `validate` output.
+The docs (https://docs.stashbase.dev) and the installed CLI are the source of truth for syntax, and are updated with every release. This skill keeps no copy of the schema, so it doesn't need updating when the schema changes. When anything here disagrees with the docs or `validate`, follow the docs and `validate`.
 
 
 ---
 
-# Syntax reference
+# Reference: skeleton, pitfalls and worked examples
 
 
-Everything `stashbase agent validate` accepts, checked against the CLI docs. **Synced with CLI 0.29.5.**
+**The docs are the source of truth for syntax, not this file.** Before writing a profile, fetch the current pages (see step 3 of the workflow above): https://docs.stashbase.dev/llms.txt lists them, and each is plain text at `https://docs.stashbase.dev/agents/<page>.mdx`. The installed CLI's `stashbase agent init <scratch-name>` writes a commented template, and `stashbase agent validate` has the final word. If anything here disagrees with them, follow them.
 
-> **This file is a snapshot and can be out of date.** The live sources win: https://docs.stashbase.dev/llms-full.txt (full docs, search the "Profile configuration", "Credential rules", "Request conditions" and "MCP servers" sections) and `stashbase agent init <name>` (writes a commented starter template for the installed CLI). If `stashbase --version` is newer than 0.29.5, or `validate` rejects something written from this file, or the user asks for a feature not covered here, check those first and follow them over this file. Tell the user when you did. A profile is one TOML file at `.stashbase/agents/<name>.toml` (repository profile) or `agents/<name>.toml` in the Stashbase config directory (global profile, `stashbase agent init <name> --global`). Full docs: https://docs.stashbase.dev/agents
+This file keeps only what the docs don't: a minimal skeleton for orientation, pitfalls found by testing, and worked examples of the research-to-rules reasoning.
 
-Default-deny: the agent reaches only what the profile names. Rules are unordered, a matching `deny` always wins, and a secret with rules is injected only when some `allow` rule matches.
-
-## Contents
-
-1. [Header comment and hosts](#1-header-comment-and-hosts)
-2. [Secret sources](#2-secret-sources)
-3. [Credential rules](#3-credential-rules)
-4. [JSON body conditions](#4-json-body-conditions)
-5. [Header and placeholder](#5-header-and-placeholder)
-6. [MCP servers](#6-mcp-servers)
-7. [Filesystem](#7-filesystem)
-8. [Config env](#8-config-env)
-9. [Sandbox, workspace, hooks](#9-sandbox-workspace-hooks)
-10. [Personal credentials](#10-personal-credentials)
-11. [Policy tests](#11-policy-tests)
-12. [Worked examples](#12-worked-examples)
-13. [Unclear in the docs](#13-unclear-in-the-docs)
-
-## 1. Header comment and hosts
-
-Start every profile with a comment saying what it allows and blocks, as the ready-made profiles do.
+## Skeleton (orientation only)
 
 ```toml
-# stripe-read-only: the agent can look up Stripe customers, nothing else.
-# Allows: GET on customers.  Blocks: every write, every other Stripe call.
-egress_hosts = ["api.anthropic.com", "platform.claude.com", "api.stripe.com"]
-deny_hosts = ["api.stashbase.dev"]
-```
+# <name>: what the agent can do.
+# Allows: ...   Blocks: ...
+# Put STRIPE_API_KEY=... in /Users/you/.secrets/agent.env.
+# Claude Code. For Codex, replace these two hosts with "chatgpt.com", "*.chatgpt.com", "api.openai.com".
+egress_hosts = ["api.anthropic.com", "platform.claude.com"]    # the agent's own model hosts
 
-- `egress_hosts`: hosts any request may reach, without a credential. The agent's own model hosts go here:
-  - Claude Code: `"api.anthropic.com", "platform.claude.com"` (the second is needed for OAuth login and token refresh).
-  - Codex: `"chatgpt.com", "*.chatgpt.com", "api.openai.com"` (these are what the ready-made profiles use). `auth.openai.com` is needed for `codex login --device-auth` and token refresh. `api.openai.com` is only needed with an API key.
-- A credential's rule hosts do **not** need to be in `egress_hosts`. Requests that carry the secret and match a rule get through; other requests to that host are blocked. List the host in `egress_hosts` only if the tool also calls it without the credential.
-- `"*"` = all hosts (does not bypass credential rules). Avoid it. Wildcard subdomains such as `"*.chatgpt.com"` are allowed.
-- `deny_hosts`: blocked even if `egress_hosts` is `"*"` or a rule names them.
+file = "/Users/you/.secrets/agent.env"        # local secrets file; or use [secrets] project/environment
 
-## 2. Secret sources
-
-Pick one source. Never write a real value into the profile.
-
-**Local file** (no Stashbase account needed). Top-level `file` key, absolute path outside the project. Formats: dotenv, YAML, JSON.
-
-```toml
-file = "/Users/you/.secrets/agent.env"
-
-[secrets.STRIPE_API_KEY]
-```
-
-The user creates the file, containing `STRIPE_API_KEY=...`. Use `/Users/you/.secrets/agent.env` as the path in the profile and tell the user to replace `you`, as the ready-made profiles do. The key under `[secrets.<NAME>]` is the secret name looked up in the file (or in Stashbase) and, by default, the environment variable the agent sees (holding a placeholder, never the value).
-
-**Stashbase project/environment** (needs a Stashbase account):
-
-```toml
-[secrets]
-project = "my-project"
-environment = "agent-integrations"
-
-[secrets.LINEAR_API_KEY]
-```
-
-`project` and `environment` live in the `[secrets]` table; both are required. If both `file` and the project are set, file values take precedence.
-
-**Renaming:**
-
-```toml
-[secrets.GH_TOKEN]
-from = "GITHUB_TOKEN"    # secret name in the file/project (default: the key)
-env = "GH_TOKEN"         # variable the agent sees (default: the key)
-```
-
-Always add rules (section 3). A secret without rules has no stated destinations.
-
-## 3. Credential rules
-
-```toml
+[secrets.STRIPE_API_KEY]                       # name = secret name and the variable the agent sees (a placeholder)
 [[secrets.STRIPE_API_KEY.rules]]
-effect = "allow"                   # "allow" or "deny"
-hosts = ["api.stripe.com"]         # exact hosts or wildcard subdomains
-methods = ["GET"]                  # uppercase HTTP methods
-paths = ["/v1/customers", "/v1/customers/*"]
-```
-
-- `paths`: `*` matches any sequence of path characters, **including `/`** (verified with `stashbase agent explain`: `/v1/customers/*` matches `/v1/customers/cus_1/sources`). Query strings are ignored. Paths are normalized (`..` resolved) before matching. `/v1/customers/*` does not match `/v1/customers` or `/v1/customers/` (verified), so list the bare path too.
-- To allow one level only, allow `/x/*` and add a deny for `/x/*/*`:
-
-```toml
-[[secrets.STRIPE_API_KEY.rules]]
-effect = "deny"
+effect = "allow"
 hosts = ["api.stripe.com"]
 methods = ["GET"]
-paths = ["/v1/customers/*/*"]
-```
+paths = ["/v1/customers"]
 
-- A deny wins even when an allow matches. Prefer allow rules that name exactly what is permitted. Add a deny only to carve a hole out of a necessary wildcard.
-- Redirects are evaluated again; a credential is never forwarded to a redirect target without a fresh check.
-- Legacy: `hosts = [...]` directly on `[secrets.NAME]` with no rules is host-only. Don't use it for new profiles.
-
-## 4. JSON body conditions
-
-Optional keys on an HTTP rule (and on MCP `tool_rules`, section 6) decide by what the request sends. Only JSON bodies are read.
-
-```toml
-[[secrets.GH_TOKEN.rules]]
-effect = "allow"
-hosts = ["api.github.com"]
-methods = ["POST"]
-paths = ["/repos/OWNER/REPO/issues"]
-body = { labels = ["agent"] }
-allow_fields = ["title", "body"]
-```
-
-| Condition | Holds when the field |
-|---|---|
-| `send = false` (string, number, bool) | equals the value, same JSON type (`5` is not `"5"`) |
-| `to = ["a", "b"]` | equals one of the values; an array field must be non-empty with every element in the list |
-| `amount = { min = 1, max = 5000 }` | is a number in range (bounds inclusive, either optional) |
-| `id = { absent = true }` | is missing or `null` |
-
-- Nested fields use dots: `"destination.type" = "bank"`. No array indexes, no wildcards or regex.
-- All conditions in a rule must hold. Separate rules are alternatives. A named field that is missing, `null` or of another type fails (except `absent`).
-- `allow_fields`: once set, the body may contain only fields named in `body` or `allow_fields`. `allow_fields = []` means only the fields with conditions. A listed field allows everything under it. Allow rules only; validation rejects it on deny rules.
-- Body conditions require `Content-Type: application/json` (or `+json`), no `Content-Encoding`, at most 1 MiB, a JSON object with no repeated keys. Anything else fails closed (allow rules with conditions don't match; deny rules with conditions do).
-- An allow rule for the same host/method/path **without** `body` makes the conditions pointless; validate warns. A deny with conditions is best-effort; validate warns. Conditions check single requests, not totals.
-- Query parameters and form bodies are not checked. GraphQL: conditions treat `query` as plain text; allow exact query strings instead (`query = ["<exact text>"]`, `allow_fields = ["variables", "operationName"]`), or use REST endpoints if the API has them.
-
-## 5. Header and placeholder
-
-Default injection: `Authorization: Bearer <value>`. Change it per secret when the provider documents another scheme:
-
-```toml
-[secrets.TOOL_TOKEN]
-env = "TOOL_API_KEY"
-header = "x-api-key"
-value_template = "{value}"          # {value} is the real secret; default "Bearer {value}" for Authorization
-placeholder = "provider-shaped-but-non-secret-placeholder"   # only if the client validates the key's shape
-```
-
-Find the provider's auth scheme in its docs (the OpenAPI `securitySchemes` shows it). HTTP Basic auth (`Authorization: Basic base64(key:)`) can't be built with `{value}` alone; check whether the provider also accepts Bearer or a custom header, and say so if it doesn't. Credentials go in headers only, never in the body or query string.
-
-## 6. MCP servers
-
-An MCP server needs both an HTTP rule (lets the credential reach the endpoint) and an `[mcp_servers.<name>]` entry (limits tools). Neither alone is enough.
-
-**HTTP server:**
-
-```toml
-[secrets.LINEAR_API_KEY]
-[[secrets.LINEAR_API_KEY.rules]]
-effect = "allow"
-hosts = ["mcp.linear.app"]
-methods = ["GET", "POST"]
-paths = ["/mcp"]
-
-[mcp_servers.linear]
-url = "https://mcp.linear.app/mcp"
-binding = "LINEAR_API_KEY"          # the secret above
-allow_tools = ["list_issues", "get_issue"]
-deny_tools = []                     # optional; wins over allow_tools
-header = "X-API-Key"                # optional per-server override
-value_template = "{value}"          # optional, goes with header
-```
-
-- `allow_tools`: omitted or empty denies every tool. `["*"]` allows all (a `deny_tools` match still wins). Allowed tool names must be the server's real names; `stashbase agent mcp verify` checks them against `tools/list`.
-- `url` must have no userinfo or fragment.
-
-**Argument conditions** (`tool_rules`): allow a tool only when its call arguments match. Same conditions and `allow_fields` as section 4, written as `arguments`.
-
-```toml
-[[mcp_servers.linear.tool_rules]]
-effect = "allow"
-tools = ["save_issue"]
-arguments = { team = ["Engineering"], id = { absent = true } }
-allow_fields = ["title", "description", "priority"]
-```
-
-A tool also listed in `allow_tools` is allowed with any arguments, so its `tool_rules` do nothing. Keep a conditioned tool out of `allow_tools`. Misspelled argument names never match, so check them with `stashbase agent mcp tools --profile <p> --server <s> --tool <t>`.
-
-**stdio server** (`npx`, `uvx`, local binary). Stashbase starts it; the agent reaches it through `stashbase agent mcp connect`:
-
-```toml
-egress_hosts = ["api.anthropic.com", "platform.claude.com", "registry.npmjs.org"]
-
-[secrets.GITHUB_TOKEN]
-env = "GH_TOKEN"
-[[secrets.GITHUB_TOKEN.rules]]
-effect = "allow"
-hosts = ["api.github.com"]
-methods = ["GET"]
-paths = ["/repos/OWNER/*"]
-
-[mcp_servers.github]
-command = "npx"
-args = ["-y", "@modelcontextprotocol/server-github"]
-env = { GITHUB_PERSONAL_ACCESS_TOKEN = { binding = "GITHUB_TOKEN" } }   # plain strings are set as is
-cwd = "."                           # optional
-allow_tools = ["get_issue", "list_issues"]
-```
-
-Register once with the agent, in a normal session: `claude mcp add github -- stashbase agent mcp connect github` (Codex: `codex mcp add ...`). With the Docker sandbox, register inside `stashbase agent docker shell`. The server's HTTP calls go through the proxy, so its credential rules apply to it too. Tool rules do not stop the agent doing the same thing through its own shell; use filesystem rules for that.
-
-Inspect: `stashbase agent mcp tools|check|verify|configure --profile <p> --server <s>`.
-
-## 7. Filesystem
-
-```toml
 [filesystem]
-deny_read = ["~/.secrets", ".env", "**/.env*", "re:^~/.*\\.pem$"]
-deny_write = [".env", ".git"]
+deny_read = ["~/.secrets", ".env"]
+deny_write = [".env"]
 ```
 
-- `~` = home; relative paths = the directory the run starts in. A denied directory covers everything under it.
-- Entry with `*` or `?` is a glob (`**` crosses directories). `re:` prefix = POSIX regex that must start `^/` or `^~/`. `path:` forces a literal path.
-- Globs and regexes are checked on every access on macOS native. On Linux and Docker they are expanded once at startup, so files created later are not covered (validate warns). Not supported on Windows.
-- Always deny the secrets file's directory (`~/.secrets`) when using a local `file`, and `.env`.
+Pages to fetch for the rest, by need: `profiles` (all settings), `secrets` (sources, `from`, `env`, `header`, `placeholder`), `credential-rules`, `request-conditions` (`body`, `allow_fields`), `mcp` (HTTP and stdio servers, `allow_tools`, `tool_rules`), `filesystem`, `policy-tests`, `docker-sandbox`, `personal-credentials`, `recipes`.
 
-## 8. Config env
+## Pitfalls found by testing (CLI 0.29.5)
 
-Plaintext, non-sensitive variables for the agent. Never put credentials here.
+Re-check with `stashbase agent explain` if the CLI has changed.
 
-```toml
-[config_env]
-NODE_ENV = "development"
-PORT = 3000                         # numbers and bools are fine
-GITHUB_TOKEN = ""                   # blank a token inherited from the shell (native sandbox)
-BUILD_HASH = { value = "9f86d081884c7d65", not_sensitive = true }   # acknowledge a flagged value
-```
+- **`*` in `paths` crosses `/`.** `/v1/customers/*` matches `/v1/customers/cus_1/sources`. To allow one level, add a deny for `/v1/customers/*/*`.
+- **`/x/*` does not match `/x` or `/x/`.** List the bare path too.
+- **An MCP server needs both** an HTTP rule for its endpoint and an `[mcp_servers.*]` entry with `allow_tools`.
+- **`allow_tools` beats `tool_rules`:** a tool listed there is allowed with any arguments.
+- **`allow_fields` alone doesn't require a field to be present;** the API itself does.
+- **Local `file` secrets:** deny read on the secrets directory (`~/.secrets`) and `.env`.
+- **Exported shell tokens** (`GITHUB_TOKEN`, ...) reach the agent as real values on the native sandbox; `validate` lists them. Blank them under `[config_env]` or use the Docker backend.
+- **`[sandbox] cpus` is a string** (`"1.5"`).
+- **Credentials are injected in headers only.** Query parameters and form bodies aren't checked, and conditions judge single requests, not totals.
+- **Check the auth scheme** in the provider's docs or OpenAPI `securitySchemes`: Bearer in `Authorization` is the default; anything else needs `header` and `value_template`. HTTP Basic can't be built from `{value}` alone, so check whether the provider also accepts Bearer or a custom header, and say so if it doesn't.
 
-Rejected: `PATH`, `LD_*`, `DYLD_*`, `HOME`, `TMPDIR`, proxy/CA variables, anything starting `STASHBASE_`, and any name a `[secrets]` binding already provides. The native sandbox passes the shell's environment through, so exported tokens (`GITHUB_TOKEN`, `OPENAI_API_KEY`) reach the agent as real values; `validate` lists them. Blank each in `[config_env]` or use the Docker backend.
+## Worked examples
 
-## 9. Sandbox, workspace, hooks
-
-```toml
-[sandbox]
-backend = "docker"                  # "native" (default) or "docker"; Docker is stronger when available
-# image = "myorg/agent:latest"      # or dockerfile = "Dockerfile.agent" (mutually exclusive)
-# memory = "2g"
-# cpus = "1.5"                     # a string
-# isolated_paths = ["node_modules"]
-
-[workspace]
-worktree = true                     # run in its own git worktree
-extra_paths = ["../backend", { path = "../docs", read_only = true }]
-
-allow_hooks = ["dependency_check", "secret_scan"]   # top-level key
-allow_network_listeners = false     # top-level; macOS only
-```
-
-Only add these when the user asks. Docker needs the daemon running (`stashbase agent docker doctor`). Global profiles must use `~/` or absolute `extra_paths`.
-
-## 10. Personal credentials
-
-Account-private secrets, usable only with `stashbase agent run --remote` (paid plans). Same fields and rules as `[secrets.NAME]`:
-
-```toml
-[personal_credentials.LINEAR_API_KEY]
-[[personal_credentials.LINEAR_API_KEY.rules]]
-effect = "allow"
-hosts = ["mcp.linear.app"]
-methods = ["GET", "POST"]
-paths = ["/mcp"]
-```
-
-Don't use unless the user asks for remote sessions. A profile with no secrets or personal credentials is egress-only (the CLI warns when it starts); the docs say validation rejects an egress-only profile that defines `[secrets]` or `[personal_credentials]`, though an empty `[secrets]` table passed in testing.
-
-## 11. Policy tests
-
-Check rules without a network call or a secret. Run with `stashbase agent policy test --profile <name>`.
-
-```toml
-[[policy_tests]]
-name = "refunds are blocked"
-secret = "STRIPE_API_KEY"
-method = "POST"
-host = "api.stripe.com"
-path = "/v1/refunds"
-body = '{"charge": "ch_1"}'           # optional JSON text, for body conditions
-expect = "deny"                       # "allow" or "deny"
-```
-
-Add two or three for each profile: one request that must work, and the nearest write or neighbour route that must not.
-
-Quick one-off check: `stashbase agent explain --profile <name> --host api.stripe.com --method GET --path /v1/customers`.
-
-## 12. Worked examples
-
-Each one shows the reasoning: request, then endpoints found in the docs, then rules.
+Each shows the reasoning: request, then endpoints found in the docs, then rules. They illustrate method only. Never take routes from them; research the provider again.
 
 ### Stripe, read-only customers
 
@@ -464,15 +230,6 @@ allow_fields = ["title", "body"]
 ```
 
 If the user also wants issues labelled, add `body = { labels = ["agent"] }` (the ready-made `github-issues` profile does). Note `allow_fields` alone does not require `title`; GitHub itself does.
-
-## 13. Unclear in the docs
-
-State these to the user instead of guessing:
-
-- The docs don't say how `*` treats a missing or empty last segment. Verified in testing: `/x/*` matches neither `/x` nor `/x/`. Re-check with `stashbase agent explain` for any pattern you are unsure about.
-- MCP `tools/list` normally needs the credential, so tool names can't always be read without one. See step 3 of the workflow above.
-- Whether the Docker backend is installed or running isn't visible from the profile; `stashbase agent docker doctor` checks.
-- Query-string conditions don't exist; if safety depends on a query parameter (for example `?force=true`), say the rule can't enforce it.
 
 ---
 

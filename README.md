@@ -7,7 +7,7 @@ Skills that let a coding agent set up [Stashbase](https://stashbase.dev) for you
 | Path | What it is |
 |---|---|
 | `skills/stashbase-profiles/` | Writes a Stashbase agent profile from a plain-English request, such as "read-only access to our Stripe test account, only customers". |
-| `profile.md` | The same skill as one self-contained file (workflow plus syntax reference), for agents without skill support. Served at https://stashbase.dev/profile.md. |
+| `profile.md` | The same skill as one file (workflow plus the small reference), for agents without skill support. Served at https://stashbase.dev/profile.md. |
 | `scripts/build-profile-md.sh` | Regenerates `profile.md` from the skill. |
 
 More skills go under `skills/<name>/`, each with a `SKILL.md`.
@@ -16,7 +16,7 @@ More skills go under `skills/<name>/`, each with a `SKILL.md`.
 skills/stashbase-profiles/
   SKILL.md                 workflow, safety rules
   agents/openai.yaml       Codex metadata
-  references/syntax.md     every field `stashbase agent validate` accepts, with worked examples
+  references/syntax.md     skeleton, pitfalls and worked examples (the schema itself comes from the docs)
 ```
 
 ### What the `stashbase-profiles` skill does
@@ -73,11 +73,7 @@ If a profile already exists for what you need, start there: https://github.com/s
 
 ## Maintaining
 
-`references/syntax.md` is a snapshot of the profile schema, stamped with the CLI version it was checked against ("Synced with CLI ..."). The skill tells agents to prefer the live docs and `stashbase agent validate` when they disagree, so a stale snapshot degrades gracefully, but keep it current:
-
-1. On each CLI release that changes the profile schema, re-check `references/syntax.md` against https://docs.stashbase.dev/llms-full.txt and update the version stamp, here, and the `0.29.5` minimum in `SKILL.md`.
-2. Run `scripts/check-version.sh`; it fails if the installed CLI is newer than the stamp.
-3. Run `scripts/build-profile-md.sh` and commit the regenerated `profile.md` (copy it to the landing site).
+The skill keeps no copy of the profile schema. It tells the agent to read the current docs (https://docs.stashbase.dev/llms.txt, one `.mdx` page per topic) on every run, so schema changes only need a docs update. `references/syntax.md` holds just a small skeleton, pitfalls and worked examples; touch it only if a pitfall stops being true. After editing the skill, run `scripts/build-profile-md.sh` and commit the regenerated `profile.md` (copy it to the landing site).
 
 ## License
 

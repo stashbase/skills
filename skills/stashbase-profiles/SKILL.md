@@ -49,17 +49,26 @@ Don't rely on memory, and don't copy routes from another provider's profile.
 1. Find the provider's **official** API reference. Prefer its **OpenAPI spec** when one exists (search for "<provider> openapi", or check the provider's GitHub org). Download it into a temporary folder outside the project and query it with `jq`; specs are large, so don't print them.
 2. Identify the endpoints the job needs: method + path + host (the spec's `servers`). List nearby routes that share a prefix and could be matched by a wildcard, and decide how to exclude them.
 3. For writes, read the request-body schema. Note required fields, and which optional fields are dangerous (for example `labels`, `assignees`, `send`, `destination`). Use `body` and `allow_fields` to pin them down.
-4. Note how the credential is sent (`securitySchemes` or the "Authentication" page): header name and scheme. Bearer in `Authorization` is the default; anything else needs `header` and `value_template` (see references/syntax.md).
+4. Note how the credential is sent (`securitySchemes` or the "Authentication" page): header name and scheme. Bearer in `Authorization` is the default; anything else needs `header` and `value_template` (see the `secrets` docs page).
 5. For an **MCP server**, get the server's real tool names from its docs, or from `tools/list`. Most hosted servers require a credential for `tools/list`, so you often can't fetch it without a key. If the docs don't list the tools, don't guess: write the profile with the names you can source, say which are unverified, and ask the user to run `stashbase agent mcp tools --profile <name> --server <server>` (it uses their key) and `stashbase agent mcp verify` and paste back the tool names. Read the provider's whole MCP/API auth page as text (strip the HTML; don't stop at a failed `tools/list`) and search it for `read-only`, `readonly`, `scope`, `Authorization` and `Bearer`: providers often document a read-only endpoint, a read-only scope or key type, and the exact auth header. A documented read-only endpoint is stronger than a tool list, so use it (with the matching `url` and rule `paths`) in addition to `allow_tools`.
 6. If the docs are unclear, contradictory, or you can't find an official source, say so and ask. Don't fill the gap with a plausible path.
 
-Keep the doc URL for every route. You will cite them in step 6. A route you did not check in this session against the provider's docs or spec (including one copied from a ready-made profile or from the worked examples in references/syntax.md) must be marked **unverified** in the summary, or checked before you write the profile.
+Keep the doc URL for every route. You will cite them in step 6. A route you did not check in this session against the provider's docs or spec (including one copied from a ready-made profile or from the worked examples) must be marked **unverified** in the summary, or checked before you write the profile.
 
-Then read references/syntax.md for the exact syntax. It is a snapshot synced with CLI 0.29.5: run `stashbase --version` first, and if it is newer (or the user wants something the reference doesn't cover), read the current docs at https://docs.stashbase.dev/llms-full.txt before writing, and prefer them over the reference. Its worked examples (Stripe read-only customers, GitHub create-issue with only title and body) only show the reasoning; they are not a source for routes.
+Then **read the current Stashbase docs for the syntax**, every time. They are updated with the CLI; this skill deliberately doesn't copy the schema. Fetch the pages you need as plain text into a temporary folder (outside the project) and read them:
+
+```sh
+curl -fsSL https://docs.stashbase.dev/llms.txt              # index of all pages
+curl -fsSL https://docs.stashbase.dev/agents/profiles.mdx   # all profile settings
+```
+
+Always read `profiles` and `credential-rules`. Add `request-conditions` for body or argument conditions, `mcp` for MCP servers, `secrets` for secret sources and headers, `filesystem` for deny rules, `policy-tests` if you add tests, and `recipes` for examples. Also available: `stashbase agent init <scratch-name>` writes a commented template for the installed CLI (delete it afterwards). If the docs can't be fetched, fall back to the skeleton in the reference file and say so.
+
+The reference file (references/syntax.md) holds only a minimal skeleton, pitfalls found by testing, and two worked examples (Stripe read-only customers, GitHub create-issue with only title and body) that show the reasoning. They are not a source for syntax or routes.
 
 ### 4. Write the profile
 
-Write `.stashbase/agents/<name>.toml` in the user's project (create the folder if needed; use a short kebab-case name like `stripe-customers-read`). Follow references/syntax.md.
+Write `.stashbase/agents/<name>.toml` in the user's project (create the folder if needed; use a short kebab-case name like `stripe-customers-read`), following the docs you read in step 3.
 
 - Start with a header comment: what it allows, what it blocks, where the key goes (`Put STRIPE_API_KEY=... in ~/.secrets/agent.env`), and the Codex note if relevant. Match the ready-made profiles.
 - `egress_hosts` holds the agent's own model hosts only (Claude Code: `api.anthropic.com`, `platform.claude.com`; Codex: `chatgpt.com`, `*.chatgpt.com`, `api.openai.com`). The API host a credential rule names doesn't need to be listed.
@@ -73,14 +82,14 @@ Write `.stashbase/agents/<name>.toml` in the user's project (create the folder i
 stashbase --version     # 0.29.5 or newer
 ```
 
-If it's missing or older, point the user to step 1 of https://stashbase.dev/setup.md and stop there until it's installed.
+If it's missing or older, point the user to step 1 of https://stashbase.dev/setup.md and stop there until it's installed. (0.29.5 is the minimum that setup.md names; a newer CLI is fine.)
 
 ```sh
 stashbase agent validate --profile <name>
 stashbase agent policy test --profile <name>     # if you added policy tests
 ```
 
-Fix every `[FAIL]` and re-run. If `validate` rejects a field or table that the reference taught you, or accepts something the reference says is invalid, the reference is out of date: check https://docs.stashbase.dev/llms-full.txt and `stashbase agent init <scratch-name>` (a commented template for the installed CLI; delete it afterwards), follow those, and tell the user the reference looks stale. Expected, not a fault of the profile: a missing secrets file means the user hasn't created it yet (tell them to create it themselves and put the key in; never ask for it), and the warnings about repository-local policy and inherited shell tokens (offer to blank those under `[config_env]`, see references/syntax.md). Spot-check with `stashbase agent explain --profile <name> --host <host> --method <M> --path <path>` for one allowed and one blocked request. If validate cannot run for a reason outside the profile (for example a Docker daemon you did not choose), say what it reported.
+Fix every `[FAIL]` and re-run. `validate` has the final word on syntax. If it rejects something the docs or references/syntax.md taught you, re-read the docs page and the output of `stashbase agent init <scratch-name>` (delete it afterwards), and follow those. Expected, not a fault of the profile: a missing secrets file means the user hasn't created it yet (tell them to create it themselves and put the key in; never ask for it), and the warnings about repository-local policy and inherited shell tokens (offer to blank those under `[config_env]`, see the `profiles` docs page). Spot-check with `stashbase agent explain --profile <name> --host <host> --method <M> --path <path>` for one allowed and one blocked request. If validate cannot run for a reason outside the profile (for example a Docker daemon you did not choose), say what it reported.
 
 ### 6. Explain and get approval
 
@@ -107,10 +116,11 @@ After the user has run with the profile, `stashbase agent allow` lists what the 
 
 ## Keeping current
 
-The live docs and the installed CLI are the source of truth for syntax; references/syntax.md is a convenience snapshot. When they disagree, follow the docs and the `validate` output.
+The docs (https://docs.stashbase.dev) and the installed CLI are the source of truth for syntax, and are updated with every release. This skill keeps no copy of the schema, so it doesn't need updating when the schema changes. When anything here disagrees with the docs or `validate`, follow the docs and `validate`.
 
 ## References
 
-- references/syntax.md: every accepted field with one short example, and the worked examples. Read it before writing the TOML.
+- references/syntax.md: a minimal skeleton, pitfalls found by testing, and worked examples. Not a schema reference; read the docs for that.
+- Docs index: https://docs.stashbase.dev/llms.txt
 - Ready-made profiles: https://github.com/stashbase/agent-profiles
 - Setup flow (install the CLI, run the agent): https://stashbase.dev/setup.md
