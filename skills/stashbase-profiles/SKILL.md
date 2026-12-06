@@ -23,16 +23,16 @@ You turn a request like "read-only access to our Stripe test account, only custo
 
 ### 1. Clarify the request
 
-Restate it in plain words, then ask only what is missing (one short batch of questions, with a suggested default for each):
+Restate the request in one sentence. Then ask **only the questions whose answer changes the profile and that you can't work out yourself**. Write each question about this request, in plain words, with an example. Don't read out a checklist, and don't ask a question that doesn't apply (Stripe has no "project" to pick, so don't ask for one).
 
-- Which service(s)?
-- Read-only, or which writes exactly (create an issue, post a message, ...)?
-- Which resources (customers, invoices, one repo, one channel, ...)?
-- Which account, project, repo or workspace, if the API scopes by it?
-- Which agent runs it: Claude Code or Codex? (This sets the model hosts in `egress_hosts`.)
-- Where do the secrets live? Default: a local file (no Stashbase account needed). Ask once whether they already use Stashbase with a project and environment for this key; if so, use `[secrets] project`/`environment` instead, so no plaintext key sits on disk. If they use a file that already holds other keys, suggest a fresh file for this profile.
+The things you need to know, and when to ask:
 
-If the request is vague ("give it GitHub access"), propose the narrowest reading and ask the user to confirm it.
+- **What exactly:** read-only, or which writes (create an issue, post a message, ...)? Which resources (customers, one repo, one channel, ...)? Ask only if the request doesn't say. For vague requests ("give it GitHub access"), propose the narrowest reading ("read issues and pull requests in one repo, no writes") and ask them to confirm it.
+- **A specific target, only if the work is scoped to one:** a GitHub repo (`OWNER/REPO`), a Slack channel, a Linear team, a Stripe account is not one: its key already decides the account. Ask for it by name, for example "Which repo should it be limited to (OWNER/REPO)?". If the target decides the routes, you may research first (step 3) and ask after you know the API scopes by it.
+- **Which agent runs it:** Claude Code or Codex? This sets the model hosts in `egress_hosts`. Skip it if you can tell from the conversation (you are Claude Code or Codex yourself, and the user is talking to you).
+- **Where the secrets live:** default to a local file (no Stashbase account needed). Ask once, in one line: "Do you already keep this key in a Stashbase project and environment? If so, give me their names; otherwise I'll use a local file." If they use a file that already holds other keys, suggest a fresh file for this profile.
+
+Ask everything in one short message, at most three or four questions, each with the default you will use if they don't answer. If you have no real question left, don't ask any: state your assumptions in one line and go on to step 2.
 
 ### 2. Start from a ready-made profile if one fits
 
