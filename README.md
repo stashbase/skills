@@ -68,6 +68,14 @@ mkdir -p ~/.agents/skills && cp -R /tmp/stashbase-skills/skills/stashbase-profil
 
 `agents/openai.yaml` gives Codex the display name and default prompt.
 
+### Any agent, with the skills CLI
+
+```sh
+npx skills add stashbase/skills
+```
+
+It lists the skill, asks which agents to install it for (Claude Code, Codex and others) and where, and copies it into each agent's skills folder.
+
 ### Other agents
 
 The skill is a plain `SKILL.md` folder (`skills/stashbase-profiles/`), so any agent that loads skills from a folder can use it. Agents that don't, use the one-liner below.
