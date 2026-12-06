@@ -52,7 +52,7 @@ Don't rely on memory, and don't copy routes from another provider's profile.
 2. Identify the endpoints the job needs: method + path + host (the spec's `servers`). List nearby routes that share a prefix and could be matched by a wildcard, and decide how to exclude them.
 3. For writes, read the request-body schema. Note required fields, and which optional fields are dangerous (for example `labels`, `assignees`, `send`, `destination`). Use `body` and `allow_fields` to pin them down.
 4. Note how the credential is sent (`securitySchemes` or the "Authentication" page): header name and scheme. Bearer in `Authorization` is the default; anything else needs `header` and `value_template` (see the `secrets` docs page).
-5. For an **MCP server**, get the server's real tool names from its docs, or from `tools/list`. Most hosted servers require a credential for `tools/list`, so you often can't fetch it without a key. If the docs don't list the tools, don't guess: write the profile with the names you can source, say which are unverified, and ask the user to run `stashbase agent mcp tools --profile <name> --server <server>` and `stashbase agent mcp verify` (these use their key, so only they run them) and paste back the tool names, only the names. Read the provider's whole MCP/API auth page as text (strip the HTML; don't stop at a failed `tools/list`) and search it for `read-only`, `readonly`, `scope`, `Authorization` and `Bearer`: providers often document a read-only endpoint, a read-only scope or key type, and the exact auth header. A documented read-only endpoint is stronger than a tool list, so use it (with the matching `url` and rule `paths`) in addition to `allow_tools`.
+5. For an **MCP server**, get the server's real tool names from its docs, or from `tools/list`. Most hosted servers require a credential for `tools/list`, so you often can't fetch it without a key. If the docs don't list the tools, don't guess: write the profile with the names you can source, say which are unverified, and ask the user to run `stashbase agent mcp tools --profile <name> --server <server>` and `stashbase agent mcp verify` (these use their key, so only they run them) and paste back the tool names, only the names. Read the provider's whole MCP/API auth page as raw text, with `curl` into a temporary file (strip the HTML, or try the same URL with `.md` or `.mdx` appended, or the site's `/llms.txt` or `/llms-full.txt`). Don't rely on a summarising fetch tool, and don't stop at a failed `tools/list`. Search the text for `read-only`, `readonly`, `scope`, `Authorization` and `Bearer`: providers often document a read-only endpoint, a read-only scope or key type, and the exact auth header. A documented read-only endpoint is stronger than a tool list, so use it (with the matching `url` and rule `paths`) in addition to `allow_tools`. Only say a provider has no read-only option or auth header after you have searched the full text for those words, and name the page you searched.
 6. If the docs are unclear, contradictory, or you can't find an official source, say so and ask. Don't fill the gap with a plausible path.
 
 Keep the doc URL for every route. You will cite them in step 6. A route you did not check in this session against the provider's docs or spec (including one copied from a ready-made profile or from the worked examples) must be marked **unverified** in the summary, or checked before you write the profile.
@@ -64,7 +64,7 @@ curl -fsSL https://docs.stashbase.dev/llms.txt              # index of all pages
 curl -fsSL https://docs.stashbase.dev/agents/profiles.mdx   # all profile settings
 ```
 
-Always read `profiles` and `credential-rules`. Add `request-conditions` for body or argument conditions, `mcp` for MCP servers, `secrets` for secret sources and headers, `filesystem` for deny rules, `policy-tests` if you add tests, and `recipes` for examples. If the docs can't be fetched, fall back to the skeleton in the reference file and say so.
+Always read `profiles` and `credential-rules`. Add `request-conditions` for body or argument conditions, `mcp` for MCP servers, `secrets` for secret sources and headers, `filesystem` for deny rules, `policy-tests` (always, see step 4), and `recipes` for examples. If the docs can't be fetched, fall back to the skeleton in the reference file and say so.
 
 The reference file (references/syntax.md) holds only a minimal skeleton, pitfalls found by testing, and two worked examples (Stripe read-only customers, GitHub create-issue with only title and body) that show the reasoning. They are not a source for syntax or routes.
 
@@ -76,7 +76,7 @@ Write `.stashbase/agents/<name>.toml` in the user's project (create the folder i
 - `egress_hosts` holds the agent's own model hosts only (Claude Code: `api.anthropic.com`, `platform.claude.com`; Codex: `chatgpt.com`, `*.chatgpt.com`, `api.openai.com`). The API host a credential rule names doesn't need to be listed.
 - Narrowest rules that do the job: exact paths, GET only for read-only, `body`/`allow_fields` for writes, MCP `allow_tools` as a short list. Add a `deny` rule only to carve a hole out of a wildcard you can't avoid.
 - Local file secrets: `file = "<HOME>/.secrets/agent.env"`, an **absolute** path outside the project. Get the user's home directory with `echo "$HOME"` (not a secret) and write the real path, for example `/Users/alex/.secrets/agent.env`; don't leave the ready-made profiles' `/Users/you/` placeholder, and don't open, list or test the file. Tell the user to create the file at that exact path and put the key in it. Also set `[filesystem] deny_read = ["~/.secrets", ".env"]`, `deny_write = [".env"]`. Stashbase-project secrets: `[secrets] project = "..." environment = "..."`; ask for the real names.
-- Add `[[policy_tests]]` (one request that must work, one nearby request that must not) when you can.
+- **Always** add `[[policy_tests]]` (read the `policy-tests` docs page): at least one request that must work and the nearest request that must not (a write, a sub-resource, another repo, `/mcp` instead of the read-only endpoint). They are how the user checks the profile with `stashbase agent policy test`. Skipping them is not an option, even for MCP profiles.
 
 ### 5. Hand the checks to the user
 
@@ -85,7 +85,7 @@ You don't run any `stashbase` command (see the safety rules); the user runs the 
 ```sh
 stashbase --version                                  # 0.29.5 or newer
 stashbase agent validate --profile <name>
-stashbase agent policy test --profile <name>         # if you added policy tests
+stashbase agent policy test --profile <name>
 stashbase agent explain --profile <name> --host <host> --method <METHOD> --path <path>   # one allowed and one blocked request
 ```
 
