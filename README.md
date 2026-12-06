@@ -4,7 +4,7 @@ Skills that let a coding agent set up [Stashbase](https://stashbase.dev) for you
 
 ## Quick start
 
-Install the [Stashbase CLI](https://stashbase.dev/setup.md), then add the skill:
+Follow the [Stashbase CLI installation instructions](https://docs.stashbase.dev/cli#installation), then add the skill:
 
 ```sh
 npx skills add stashbase/skills
@@ -46,7 +46,7 @@ It never handles real key values and never reads your secrets file. You create t
 
 ## Install
 
-You need the Stashbase CLI first: https://stashbase.dev/setup.md
+Install the skill using one of the options below. To validate and run the profiles it creates, [install the Stashbase CLI](https://docs.stashbase.dev/cli#installation).
 
 ### Claude Code
 
