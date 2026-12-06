@@ -55,7 +55,7 @@ Don't rely on memory, and don't copy routes from another provider's profile.
 
 Keep the doc URL for every route. You will cite them in step 6. A route you did not check in this session against the provider's docs or spec (including one copied from a ready-made profile or from the worked examples in references/syntax.md) must be marked **unverified** in the summary, or checked before you write the profile.
 
-Then read references/syntax.md for the exact syntax. Its worked examples (Stripe read-only customers, GitHub create-issue with only title and body) only show the reasoning; they are not a source for routes.
+Then read references/syntax.md for the exact syntax. It is a snapshot synced with CLI 0.29.5: run `stashbase --version` first, and if it is newer (or the user wants something the reference doesn't cover), read the current docs at https://docs.stashbase.dev/llms-full.txt before writing, and prefer them over the reference. Its worked examples (Stripe read-only customers, GitHub create-issue with only title and body) only show the reasoning; they are not a source for routes.
 
 ### 4. Write the profile
 
@@ -80,7 +80,7 @@ stashbase agent validate --profile <name>
 stashbase agent policy test --profile <name>     # if you added policy tests
 ```
 
-Fix every `[FAIL]` and re-run. Expected, not a fault of the profile: a missing secrets file means the user hasn't created it yet (tell them to create it themselves and put the key in; never ask for it), and the warnings about repository-local policy and inherited shell tokens (offer to blank those under `[config_env]`, see references/syntax.md). Spot-check with `stashbase agent explain --profile <name> --host <host> --method <M> --path <path>` for one allowed and one blocked request. If validate cannot run for a reason outside the profile (for example a Docker daemon you did not choose), say what it reported.
+Fix every `[FAIL]` and re-run. If `validate` rejects a field or table that the reference taught you, or accepts something the reference says is invalid, the reference is out of date: check https://docs.stashbase.dev/llms-full.txt and `stashbase agent init <scratch-name>` (a commented template for the installed CLI; delete it afterwards), follow those, and tell the user the reference looks stale. Expected, not a fault of the profile: a missing secrets file means the user hasn't created it yet (tell them to create it themselves and put the key in; never ask for it), and the warnings about repository-local policy and inherited shell tokens (offer to blank those under `[config_env]`, see references/syntax.md). Spot-check with `stashbase agent explain --profile <name> --host <host> --method <M> --path <path>` for one allowed and one blocked request. If validate cannot run for a reason outside the profile (for example a Docker daemon you did not choose), say what it reported.
 
 ### 6. Explain and get approval
 
@@ -104,6 +104,10 @@ After the user has run with the profile, `stashbase agent allow` lists what the 
 - Credentials are injected in headers only, never in the body or query string.
 - Body conditions read JSON bodies only. Query parameters aren't checked. Conditions check single requests, not totals.
 - This is local exposure reduction, not hostile-agent isolation.
+
+## Keeping current
+
+The live docs and the installed CLI are the source of truth for syntax; references/syntax.md is a convenience snapshot. When they disagree, follow the docs and the `validate` output.
 
 ## References
 

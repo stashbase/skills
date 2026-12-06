@@ -1,6 +1,8 @@
 # Stashbase agent profile syntax
 
-Everything `stashbase agent validate` accepts, checked against the CLI docs (CLI 0.29.5). A profile is one TOML file at `.stashbase/agents/<name>.toml` (repository profile) or `agents/<name>.toml` in the Stashbase config directory (global profile, `stashbase agent init <name> --global`). Full docs: https://docs.stashbase.dev/agents
+Everything `stashbase agent validate` accepts, checked against the CLI docs. **Synced with CLI 0.29.5.**
+
+> **This file is a snapshot and can be out of date.** The live sources win: https://docs.stashbase.dev/llms-full.txt (full docs, search the "Profile configuration", "Credential rules", "Request conditions" and "MCP servers" sections) and `stashbase agent init <name>` (writes a commented starter template for the installed CLI). If `stashbase --version` is newer than 0.29.5, or `validate` rejects something written from this file, or the user asks for a feature not covered here, check those first and follow them over this file. Tell the user when you did. A profile is one TOML file at `.stashbase/agents/<name>.toml` (repository profile) or `agents/<name>.toml` in the Stashbase config directory (global profile, `stashbase agent init <name> --global`). Full docs: https://docs.stashbase.dev/agents
 
 Default-deny: the agent reaches only what the profile names. Rules are unordered, a matching `deny` always wins, and a secret with rules is injected only when some `allow` rule matches.
 

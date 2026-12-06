@@ -73,7 +73,11 @@ If a profile already exists for what you need, start there: https://github.com/s
 
 ## Maintaining
 
-After editing `SKILL.md` or `references/syntax.md`, run `scripts/build-profile-md.sh` and commit the new `profile.md`.
+`references/syntax.md` is a snapshot of the profile schema, stamped with the CLI version it was checked against ("Synced with CLI ..."). The skill tells agents to prefer the live docs and `stashbase agent validate` when they disagree, so a stale snapshot degrades gracefully, but keep it current:
+
+1. On each CLI release that changes the profile schema, re-check `references/syntax.md` against https://docs.stashbase.dev/llms-full.txt and update the version stamp, here, and the `0.29.5` minimum in `SKILL.md`.
+2. Run `scripts/check-version.sh`; it fails if the installed CLI is newer than the stamp.
+3. Run `scripts/build-profile-md.sh` and commit the regenerated `profile.md` (copy it to the landing site).
 
 ## License
 
