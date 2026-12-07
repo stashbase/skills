@@ -1,0 +1,3 @@
+display_name: Stashbase Profile Audit
+short_description: Check an existing Stashbase agent profile against current docs and API specs.
+default_prompt: Audit my existing Stashbase agent profile. Read .stashbase/agents/<name>.toml, compare it with the current Stashbase docs and the provider's official OpenAPI spec or docs, flag outdated syntax, renamed routes and rules broader than needed, and report findings with source URLs. Don't edit anything unless I ask. Never handle real secret values.

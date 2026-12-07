@@ -6,7 +6,7 @@
     {
       "name": "stashbase",
       "source": "./",
-      "description": "Write Stashbase agent profiles from plain-English requests, with research from official API docs and no real keys."
+      "description": "Write Stashbase agent profiles from plain-English requests, and audit existing ones against current API docs, with no real keys."
     }
   ]
 }

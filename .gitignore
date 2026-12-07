@@ -1,2 +1,7 @@
 node_modules/
 .DS_Store
+.env
+.stashbase/
+
+# Local design specs and plans
+docs/
