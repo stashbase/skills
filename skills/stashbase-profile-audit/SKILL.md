@@ -1,6 +1,6 @@
 ---
 name: stashbase-profile-audit
-description: Audit an existing Stashbase agent profile (.stashbase/agents/<name>.toml) and report whether it is still correct and narrow enough. Use when the user says "check my Stashbase profile", "is this profile still correct", "audit/review/validate my agent profile", "my profile is old", or asks whether a profile's API routes, MCP tools or rules still match the provider's docs or the current Stashbase syntax. Read-only: reports findings and proposes a diff, never edits unless asked.
+description: 'Audit an existing Stashbase agent profile (.stashbase/agents/<name>.toml) and report whether it is still correct and narrow enough. Use when the user says "check my Stashbase profile", "is this profile still correct", "audit/review/validate my agent profile", "my profile is old", or asks whether a profile''s API routes, MCP tools or rules still match the provider''s docs or the current Stashbase syntax. Read-only: reports findings and proposes a diff, never edits unless asked.'
 ---
 
 # Audit a Stashbase agent profile
