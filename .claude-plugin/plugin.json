@@ -1,6 +1,6 @@
 {
   "name": "stashbase",
-  "description": "Skills that let coding agents set up Stashbase, starting with writing agent profiles from plain-English requests.",
+  "description": "Skills that let coding agents set up Stashbase: write agent profiles from plain-English requests, and audit existing ones.",
   "author": { "name": "Stashbase", "url": "https://stashbase.dev" },
   "homepage": "https://github.com/stashbase/skills",
   "repository": "https://github.com/stashbase/skills",

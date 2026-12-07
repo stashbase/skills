@@ -21,6 +21,7 @@ The skill drafts a TOML profile for Stripe customer lookups using your test cred
 | Path | What it is |
 |---|---|
 | `skills/stashbase-profiles/` | Writes a Stashbase agent profile from a plain-English request, such as "read-only access to our Stripe test account, only customers". |
+| `skills/stashbase-profile-audit/` | Checks an existing profile against the current Stashbase docs and the provider's API spec, and reports outdated syntax, renamed routes and rules broader than needed. Read-only. |
 | `.claude-plugin/` | Makes this repo a Claude Code plugin marketplace, so the skills install with `claude plugin install`. |
 | `profile.md` | The same skill as one file (workflow plus the small reference), for agents without skill support. Served at https://stashbase.dev/profile.md. |
 | `scripts/build-profile-md.sh` | Regenerates `profile.md` from the skill. |
@@ -44,9 +45,19 @@ skills/stashbase-profiles/
 
 It never handles real key values and never reads your secrets file. You create the file empty, run the checks, and add the key yourself after the setup session ends. It only changes profiles in a normal session, never from inside a `stashbase agent run` sandbox.
 
+### What the `stashbase-profile-audit` skill does
+
+1. Reads an existing `.stashbase/agents/<name>.toml` (never the secrets file).
+2. Compares it with the current Stashbase docs and gives you `stashbase agent validate` and `policy test` commands to run.
+3. Re-checks every API route, body field and MCP tool name against the provider's official OpenAPI spec or docs, and marks anything it can't source as unverified.
+4. Flags rules broader than the profile's purpose: wildcards that match sub-resources, unneeded writes, missing `policy_tests`, missing secrets denies.
+5. Reports a findings table with source URLs and proposes a diff. It edits nothing unless you ask.
+
+Try: "Audit my `stripe-customers-read` Stashbase profile."
+
 ## Install
 
-Install the skill using one of the options below. To validate and run the profiles it creates, [install the Stashbase CLI](https://docs.stashbase.dev/cli#installation).
+Install the skills using one of the options below. To validate and run the profiles it creates, [install the Stashbase CLI](https://docs.stashbase.dev/cli#installation).
 
 ### Claude Code
 
@@ -59,25 +70,25 @@ claude plugin install stashbase@stashbase
 
 Or in one step inside a session (Claude Code 2.1.275 or later): `/plugin install stashbase --marketplace stashbase/skills`. Update later with `claude plugin update stashbase@stashbase`.
 
-Or copy the skill folder yourself:
+Or copy the skill folders yourself:
 
 ```sh
 git clone https://github.com/stashbase/skills /tmp/stashbase-skills
 # all projects
-mkdir -p ~/.claude/skills && cp -R /tmp/stashbase-skills/skills/stashbase-profiles ~/.claude/skills/
+mkdir -p ~/.claude/skills && cp -R /tmp/stashbase-skills/skills/* ~/.claude/skills/
 # one project
-mkdir -p .claude/skills && cp -R /tmp/stashbase-skills/skills/stashbase-profiles .claude/skills/
+mkdir -p .claude/skills && cp -R /tmp/stashbase-skills/skills/* .claude/skills/
 ```
 
 Then ask: "Write a Stashbase profile that gives the agent read-only access to our Stripe test account, only customers." As a plugin skill it is also available as `/stashbase:stashbase-profiles`.
 
 ### Codex
 
-Ask Codex's built-in installer: "Use $skill-installer to install the skill at skills/stashbase-profiles from github.com/stashbase/skills" (see https://developers.openai.com/codex/skills). Or copy it yourself into `~/.agents/skills/` for all projects, or `.agents/skills/` in a repository:
+Ask Codex's built-in installer: "Use $skill-installer to install the skills in skills/ from github.com/stashbase/skills" (see https://developers.openai.com/codex/skills). Or copy them yourself into `~/.agents/skills/` for all projects, or `.agents/skills/` in a repository:
 
 ```sh
 git clone https://github.com/stashbase/skills /tmp/stashbase-skills
-mkdir -p ~/.agents/skills && cp -R /tmp/stashbase-skills/skills/stashbase-profiles ~/.agents/skills/
+mkdir -p ~/.agents/skills && cp -R /tmp/stashbase-skills/skills/* ~/.agents/skills/
 ```
 
 `agents/openai.yaml` gives Codex the display name and default prompt.
@@ -92,7 +103,7 @@ It lists the skill, asks which agents to install it for (Claude Code, Codex and 
 
 ### Other agents
 
-The skill is a plain `SKILL.md` folder (`skills/stashbase-profiles/`), so any agent that loads skills from a folder can use it. Agents that don't, use the one-liner below.
+Each skill is a plain `SKILL.md` folder (under `skills/`), so any agent that loads skills from a folder can use it. Agents that don't, use the one-liner below.
 
 ### No install
 
