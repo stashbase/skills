@@ -13,7 +13,7 @@ This file keeps only what the docs don't: a minimal skeleton for orientation, pi
 # Claude Code. For Codex, replace these two hosts with "chatgpt.com", "*.chatgpt.com", "api.openai.com".
 egress_hosts = ["api.anthropic.com", "platform.claude.com"]    # the agent's own model hosts
 
-file = "<HOME>/.secrets/agent.env"            # absolute path of the local secrets file; or use [secrets] project/environment
+file = "<HOME>/.secrets/agent.env"            # absolute path of the local secrets file; or set vault = "<name>" under [secrets]
 
 [secrets.STRIPE_API_KEY]                       # name = secret name and the variable the agent sees (a placeholder)
 [[secrets.STRIPE_API_KEY.rules]]

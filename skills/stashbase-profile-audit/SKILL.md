@@ -35,12 +35,12 @@ curl -fsSL https://docs.stashbase.dev/agents/profiles.mdx
 curl -fsSL https://docs.stashbase.dev/agents/credential-rules.mdx
 ```
 
-Add `request-conditions`, `mcp`, `secrets`, `filesystem` and `policy-tests` for whatever the profile uses (find the exact URLs in `llms.txt`). Compare the profile's keys and structure with the docs. Flag renamed or removed fields, and fields the docs now require.
+Add `request-conditions`, `mcp`, `secrets`, `filesystem` and `policy-tests` for whatever the profile uses (find the exact URLs in `llms.txt`). Compare the profile's keys and structure with the docs. Flag renamed or removed fields, and fields the docs now require. For example, `project` and `environment` under `[secrets]` are the old form of `vault`: ask the user for the vault name, don't guess it.
 
 Then give the user these commands in a code block, with the profile name filled in, and ask them to paste only the output, never a key:
 
 ```sh
-stashbase --version                                  # 0.29.5 or newer
+stashbase --version                                  # 0.29.5 or newer; newer than 0.32.0 if the profile uses `vault`
 stashbase agent validate --profile <name>
 stashbase agent policy test --profile <name>
 ```
