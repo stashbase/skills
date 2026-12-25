@@ -73,7 +73,7 @@ Write `.stashbase/agents/<name>.toml` in the user's project (create the folder i
 - `egress_hosts` holds the agent's own model hosts only (Claude Code: `api.anthropic.com`, `platform.claude.com`; Codex: `chatgpt.com`, `*.chatgpt.com`, `api.openai.com`). The API host a credential rule names doesn't need to be listed.
 - If a rule uses `body` or `allow_fields`, the request must carry a JSON object body or the rule doesn't match: a request with no body (for example a merge call with no parameters) is refused. Say so in your summary, and give the user an example body that works.
 - Narrowest rules that do the job: exact paths, GET only for read-only, `body`/`allow_fields` for writes, MCP `allow_tools` as a short list. Add a `deny` rule only to carve a hole out of a wildcard you can't avoid.
-- Local file secrets: `file = "<HOME>/.secrets/agent.env"`, an **absolute** path outside the project. Get the user's home directory with `echo "$HOME"` (not a secret) and write the real path, for example `/Users/alex/.secrets/agent.env`; don't leave the ready-made profiles' `/Users/you/` placeholder, and don't open, list or test the file. Tell the user to create the file **empty** at that exact path now, and to add the real key only after this session has ended (see step 5). Also set `[filesystem] deny_read = ["~/.secrets", ".env"]`, `deny_write = [".env"]`. Stashbase vault secrets: `vault = "..."` under `[secrets]`; ask for the real vault name. This needs a CLI newer than 0.32.0. Some ready-made and older profiles have `project` and `environment` there instead: replace both with `vault`.
+- Local file secrets: `file = "<HOME>/.secrets/agent.env"`, an **absolute** path outside the project. Get the user's home directory with `echo "$HOME"` (not a secret) and write the real path, for example `/Users/alex/.secrets/agent.env`; don't leave the ready-made profiles' `/Users/you/` placeholder, and don't open, list or test the file. Tell the user to create the file **empty** at that exact path now, and to add the real key only after this session has ended (see step 5). Also set `[filesystem] deny_read = ["~/.secrets", ".env"]`, `deny_write = [".env"]`. Stashbase vault secrets: `vault = "..."` under `[secrets]`; ask for the real vault name.
 - **Always** add `[[policy_tests]]` (read the `policy-tests` docs page): at least one request that must work and the nearest request that must not (a write, a sub-resource, another repo, `/mcp` instead of the read-only endpoint). They are how the user checks the profile with `stashbase agent policy test`. Skipping them is not an option, even for MCP profiles.
 
 ### 5. Hand the checks to the user
@@ -87,13 +87,13 @@ mkdir -p ~/.secrets && touch ~/.secrets/agent.env && chmod 600 ~/.secrets/agent.
 Then give them these commands, in a code block, with the profile name filled in:
 
 ```sh
-stashbase --version                                  # 0.29.5 or newer; newer than 0.32.0 if the profile uses `vault`
+stashbase --version                                  # 0.33.0 or newer
 stashbase agent validate --profile <name>
 stashbase agent policy test --profile <name>
 stashbase agent explain --profile <name> --host <host> --method <METHOD> --path <path>   # one allowed and one blocked request
 ```
 
-Tell them what each does: `validate` checks the file and never loads secret values or starts a proxy; `policy test` and `explain` only evaluate rules and make no network call. If `stashbase` is missing or too old for the profile, point them to step 1 of https://stashbase.dev/setup.md first. Ask them to paste only the command output, and never a key.
+Tell them what each does: `validate` checks the file and never loads secret values or starts a proxy; `policy test` and `explain` only evaluate rules and make no network call. If `stashbase` is missing or older than 0.33.0, point them to step 1 of https://stashbase.dev/setup.md first. Ask them to paste only the command output, and never a key.
 
 Read what they paste back. Fix every `[FAIL]`, tell them the file changed, and ask them to run the checks again. `validate` has the final word on syntax: if it rejects something the docs or the reference section at the end of this document taught you, re-read the docs page and follow it. Expected, not a fault of the profile: a missing secrets file means the user hasn't created it yet (tell them to create it themselves and put the key in), and the warnings about repository-local policy and inherited shell tokens (offer to blank those under `[config_env]`, see the `profiles` docs page). If a check can't run for a reason outside the profile (for example a Docker daemon they didn't choose), have them say what it reported.
 
