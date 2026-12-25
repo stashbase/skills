@@ -30,7 +30,7 @@ The things you need to know, and when to ask:
 - **What exactly:** read-only, or which writes (create an issue, post a message, ...)? Which resources (customers, one repo, one channel, ...)? Ask only if the request doesn't say. For vague requests ("give it GitHub access"), propose the narrowest reading ("read issues and pull requests in one repo, no writes") and ask them to confirm it.
 - **A specific target, only if the work is scoped to one:** a GitHub repo (`OWNER/REPO`), a Slack channel, a Linear team, a Stripe account is not one: its key already decides the account. Ask for it by name, for example "Which repo should it be limited to (OWNER/REPO)?". If the target decides the routes, you may research first (step 3) and ask after you know the API scopes by it.
 - **Which agent runs it:** Claude Code or Codex? This sets the model hosts in `egress_hosts`. Skip it if you can tell from the conversation (you are Claude Code or Codex yourself, and the user is talking to you).
-- **Where the secrets live:** default to a local file (no Stashbase account needed). Ask once, in one line: "Do you already keep this key in a Stashbase project and environment? If so, give me their names; otherwise I'll use a local file." If they use a file that already holds other keys, suggest a fresh file for this profile.
+- **Where the secrets live:** default to a local file (no Stashbase account needed). Ask once, in one line: "Do you already keep this key in a Stashbase vault? If so, give me its name; otherwise I'll use a local file." If they use a file that already holds other keys, suggest a fresh file for this profile.
 
 Ask everything in one short message, at most three or four questions, each with the default you will use if they don't answer. If you have no real question left, don't ask any: state your assumptions in one line and go on to step 2.
 
@@ -76,7 +76,7 @@ Write `.stashbase/agents/<name>.toml` in the user's project (create the folder i
 - `egress_hosts` holds the agent's own model hosts only (Claude Code: `api.anthropic.com`, `platform.claude.com`; Codex: `chatgpt.com`, `*.chatgpt.com`, `api.openai.com`). The API host a credential rule names doesn't need to be listed.
 - If a rule uses `body` or `allow_fields`, the request must carry a JSON object body or the rule doesn't match: a request with no body (for example a merge call with no parameters) is refused. Say so in your summary, and give the user an example body that works.
 - Narrowest rules that do the job: exact paths, GET only for read-only, `body`/`allow_fields` for writes, MCP `allow_tools` as a short list. Add a `deny` rule only to carve a hole out of a wildcard you can't avoid.
-- Local file secrets: `file = "<HOME>/.secrets/agent.env"`, an **absolute** path outside the project. Get the user's home directory with `echo "$HOME"` (not a secret) and write the real path, for example `/Users/alex/.secrets/agent.env`; don't leave the ready-made profiles' `/Users/you/` placeholder, and don't open, list or test the file. Tell the user to create the file **empty** at that exact path now, and to add the real key only after this session has ended (see step 5). Also set `[filesystem] deny_read = ["~/.secrets", ".env"]`, `deny_write = [".env"]`. Stashbase-project secrets: `[secrets] project = "..." environment = "..."`; ask for the real names.
+- Local file secrets: `file = "<HOME>/.secrets/agent.env"`, an **absolute** path outside the project. Get the user's home directory with `echo "$HOME"` (not a secret) and write the real path, for example `/Users/alex/.secrets/agent.env`; don't leave the ready-made profiles' `/Users/you/` placeholder, and don't open, list or test the file. Tell the user to create the file **empty** at that exact path now, and to add the real key only after this session has ended (see step 5). Also set `[filesystem] deny_read = ["~/.secrets", ".env"]`, `deny_write = [".env"]`. Stashbase vault secrets: `vault = "..."` under `[secrets]`; ask for the real vault name.
 - **Always** add `[[policy_tests]]` (read the `policy-tests` docs page): at least one request that must work and the nearest request that must not (a write, a sub-resource, another repo, `/mcp` instead of the read-only endpoint). They are how the user checks the profile with `stashbase agent policy test`. Skipping them is not an option, even for MCP profiles.
 
 ### 5. Hand the checks to the user
@@ -90,13 +90,13 @@ mkdir -p ~/.secrets && touch ~/.secrets/agent.env && chmod 600 ~/.secrets/agent.
 Then give them these commands, in a code block, with the profile name filled in:
 
 ```sh
-stashbase --version                                  # 0.29.5 or newer
+stashbase --version                                  # 0.33.0 or newer
 stashbase agent validate --profile <name>
 stashbase agent policy test --profile <name>
 stashbase agent explain --profile <name> --host <host> --method <METHOD> --path <path>   # one allowed and one blocked request
 ```
 
-Tell them what each does: `validate` checks the file and never loads secret values or starts a proxy; `policy test` and `explain` only evaluate rules and make no network call. If `stashbase` is missing or older than 0.29.5, point them to step 1 of https://stashbase.dev/setup.md first. Ask them to paste only the command output, and never a key.
+Tell them what each does: `validate` checks the file and never loads secret values or starts a proxy; `policy test` and `explain` only evaluate rules and make no network call. If `stashbase` is missing or older than 0.33.0, point them to step 1 of https://stashbase.dev/setup.md first. Ask them to paste only the command output, and never a key.
 
 Read what they paste back. Fix every `[FAIL]`, tell them the file changed, and ask them to run the checks again. `validate` has the final word on syntax: if it rejects something the docs or references/syntax.md taught you, re-read the docs page and follow it. Expected, not a fault of the profile: a missing secrets file means the user hasn't created it yet (tell them to create it themselves and put the key in), and the warnings about repository-local policy and inherited shell tokens (offer to blank those under `[config_env]`, see the `profiles` docs page). If a check can't run for a reason outside the profile (for example a Docker daemon they didn't choose), have them say what it reported.
 

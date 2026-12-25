@@ -40,7 +40,7 @@ Add `request-conditions`, `mcp`, `secrets`, `filesystem` and `policy-tests` for 
 Then give the user these commands in a code block, with the profile name filled in, and ask them to paste only the output, never a key:
 
 ```sh
-stashbase --version                                  # 0.29.5 or newer
+stashbase --version                                  # 0.33.0 or newer
 stashbase agent validate --profile <name>
 stashbase agent policy test --profile <name>
 ```
